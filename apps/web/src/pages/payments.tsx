@@ -33,14 +33,24 @@ export function PaymentsPage() {
     <Page title="Payments" lead="Agents pay services through x402. Escrow pays suppliers, and only when a buyer signs.">
       <div role="group" aria-label="Filter payments" className="mb-4 flex flex-wrap gap-1.5">
         {FILTERS.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cx("min-h-9 rounded-md px-3 text-sm", filter === k ? "bg-navy text-white" : "border border-line bg-surface hover:bg-canvas")}>{label}</button>
+          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cx("min-h-11 rounded-md px-3 lg:min-h-9 text-sm", filter === k ? "bg-navy text-white" : "border border-line bg-surface hover:bg-canvas")}>{label}</button>
         ))}
       </div>
       {error && <Notice tone="bad">{error.message}</Notice>}
       {data && !list.length && <Empty title="No payments here yet" />}
       {list.length > 0 && (
         <Card className="p-0">
-          <div className="overflow-x-auto">
+          <ul className="divide-y divide-line text-sm md:hidden">
+            {list.map((r) => (
+              <li key={r.id} className="space-y-2 p-4">
+                <div className="flex justify-between gap-4 text-[15px] font-medium"><span className="min-w-0">{r.label}</span><span className="shrink-0 tabular-nums">{money(r.amount, r.asset)}</span></div>
+                <div className="flex flex-wrap items-center gap-2"><Status value={r.status} tx={r.tx} /><Badge tone={r.group === "agent" ? "agent" : "neutral"}>{r.mechanism}</Badge></div>
+                {r.note && <p className="text-muted">{r.note}</p>}
+                <div className="flex items-center justify-between gap-4 text-muted"><span>{when(r.at)}</span>{r.hash ? <Ref kind="tx" id={r.hash} /> : "None sent"}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[660px] text-left text-sm">
               <thead className="border-b border-line text-muted"><tr>{["Payment", "Amount", "Status", "Transaction", "Mechanism"].map((h) => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">

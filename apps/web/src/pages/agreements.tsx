@@ -122,7 +122,7 @@ export function AgreementPage() {
   const party = (label: string, who: string) => <Fact label={label}><Ref kind="account" id={who} />{who === me && " (you)"}</Fact>;
   return (
     <Page title={a.title} lead={a.description} action={<Status value={a.status} />}>
-      <div className="sticky top-3 z-10 mb-5 empty:hidden"><TxNotice tx={tx} /></div>
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[5] lg:top-3 mb-5 empty:hidden"><TxNotice tx={tx} /></div>
       {buyer && (a.status === "draft" || a.status === "created") && (
         <Card className="mb-5 border-brass/40 bg-brass-soft">
           <h2 className="font-semibold">{a.status === "draft" ? "Create this agreement on Stellar" : `Fund the escrow with ${money(a.total, a.asset)}`}</h2>
@@ -134,13 +134,13 @@ export function AgreementPage() {
         </Card>
       )}
       <Card className="mb-5">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+        <dl className="grid gap-x-6 gap-y-5 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
           <Fact label="Total">{money(a.total, a.asset)}</Fact>
           {party("Buyer", a.buyer)}{party("Seller", a.seller)}{party("Arbiter", a.arbiter)}
           <Fact label="Escrow contract"><Ref kind="contract" id={a.contractId} /></Fact>
           <Fact label="Agreement number">{a.chainId ?? "Not on-chain yet"}</Fact>
           <Fact label="Terms hash"><span title={a.termsHash}>{short(a.termsHash, 6)}</span></Fact>
-          {a.chainId !== null && <Fact label="State"><button type="button" className="underline underline-offset-4" onClick={() => sync.mutate()}>{sync.isPending ? "Refreshing…" : "Refresh from chain"}</button></Fact>}
+          {a.chainId !== null && <Fact label="State"><button type="button" className="min-h-11 underline underline-offset-4 lg:min-h-0" onClick={() => sync.mutate()}>{sync.isPending ? "Refreshing…" : "Refresh from chain"}</button></Fact>}
         </dl>
       </Card>
       <ol className="space-y-5">{a.milestones.map((m) => <li key={m.index}><MilestoneCard a={a} m={m} me={me} tx={tx} /></li>)}</ol>
@@ -186,12 +186,12 @@ function MilestoneCard({ a, m, me, tx }: { a: AgreementDetail; m: Milestone; me:
   const amount = money(m.amount, a.asset);
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">{m.title}</h2>
           <p className="mt-0.5 max-w-2xl text-[15px] text-muted">{m.condition}</p>
         </div>
-        <div className="text-right"><p className="text-xl font-semibold tabular-nums">{money(m.amount, a.asset)}</p><p className={cx("text-sm", overdue && funded && m.status === "pending" ? "text-danger" : "text-muted")}>{overdue ? "Was due" : "Due"} {day(m.deadline)}</p></div>
+        <div className="shrink-0 text-right"><p className="text-lg sm:text-xl font-semibold tabular-nums">{money(m.amount, a.asset)}</p><p className={cx("text-sm", overdue && funded && m.status === "pending" ? "text-danger" : "text-muted")}>{overdue ? "Was due" : "Due"} {day(m.deadline)}</p></div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2"><Status value={m.status} />{m.approvalRequestedAt && <Badge tone="wait">Review requested</Badge>}</div>
       {evidence.length > 0 && (
@@ -239,7 +239,7 @@ function EvidenceItem({ e, onVerify }: { e: Evidence; onVerify?: () => void }) {
           <p className="mt-2 break-all text-xs text-muted">Added {when(e.createdAt)}. SHA-256 {e.contentHash}</p>
         </div>
       </details>
-      {onVerify && <Button variant="secondary" className="min-h-9" onClick={onVerify}>Verify with an agent</Button>}
+      {onVerify && <Button variant="secondary" onClick={onVerify}>Verify with an agent</Button>}
     </li>
   );
 }

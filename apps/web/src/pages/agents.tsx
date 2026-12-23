@@ -77,7 +77,7 @@ export function AgentPage() {
   const expired = new Date(a.expiresAt) < new Date();
   return (
     <Page title={a.name} lead={a.purpose} action={<div className="flex items-center gap-2"><Status value={a.status} />{expired && <Status value="Expired" />}</div>}>
-      <div className="sticky top-3 z-10 mb-5 empty:hidden"><TxNotice tx={tx} /></div>
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[5] lg:top-3 mb-5 empty:hidden"><TxNotice tx={tx} /></div>
       {a.status === "draft" && (
         <Card className="mb-5 border-brass/40 bg-brass-soft">
           <h2 className="font-semibold">Authorize this agent</h2>

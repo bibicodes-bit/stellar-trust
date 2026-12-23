@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
+import { Footer } from "../footer.tsx";
 import { api, loadSession, type Agent, type Agreement, type Overview } from "../api.ts";
-import { Bar, Button, ButtonLink, Card, cx, day, Empty, Heading, money, Notice, Page, PurchaseRow, Ref, Status, TX_LABEL } from "../ui.tsx";
+import { Badge, Bar, ButtonLink, Card, cx, day, Empty, Heading, money, Notice, Page, Status } from "../ui.tsx";
 
 const LIVE = ["pending", "submitted", "disputed"];
 const sum = (n: bigint[]) => n.reduce((a, b) => a + b, 0n);
@@ -13,7 +14,14 @@ function byAsset<T extends { asset: string }>(rows: T[], value: (r: T) => bigint
 }
 const held = (a: Agreement) => sum(a.milestones.filter((m) => LIVE.includes(m.status)).map((m) => BigInt(m.amount)));
 
-export function OverviewPage() {
+export const OverviewPage = () => (
+  <div className="flex flex-col lg:min-h-screen">
+    <div className="flex-1"><Content /></div>
+    <Footer />
+  </div>
+);
+
+function Content() {
   const me = loadSession()!.account.address;
   const { data, error } = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/overview") });
   if (error) return <Page title="Overview"><Notice tone="bad">{error.message}</Notice></Page>;
@@ -28,9 +36,21 @@ export function OverviewPage() {
         <Empty title="Start with an agreement" action={<ButtonLink to="/agreements/new">Create an agreement</ButtonLink>}>
           Set milestones with a supplier, fund the escrow, then authorize an agent to check their documents.
         </Empty>
+        <div className="mt-5">
+          <Card>
+            <Heading>How a payment works</Heading>
+            <ol className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+              {STEPS.map(([title, text], i) => (
+                <li key={title} className="flex gap-4">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white tabular-nums">{i + 1}</span>
+                  <div className="min-w-0"><h3 className="text-[15px] font-medium">{title}</h3><p className="mt-0.5 text-sm text-muted">{text}</p></div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
       </Page>
     );
-  const payments = data.transactions.filter((t) => t.amount && t.status === "confirmed").slice(0, 5);
   return (
     <Page title="Overview" action={<ButtonLink to="/agreements/new">New agreement</ButtonLink>}>
       <div className="grid gap-5 lg:grid-cols-3">
@@ -59,41 +79,86 @@ export function OverviewPage() {
             </ul>
           ) : <p className="text-[15px] text-muted">Nothing is waiting on you.</p>}
         </Card>
-        <Card className="lg:col-span-2">
-          <Heading action={<Link to="/agreements" className="text-sm text-muted hover:text-ink">All agreements</Link>}>Milestone progress</Heading>
-          <div className="space-y-5">
-            {data.agreements.slice(0, 4).map((a) => <Progress key={a.id} a={a} />)}
-            {!data.agreements.length && <p className="text-[15px] text-muted">No agreements yet.</p>}
-          </div>
-        </Card>
-        <Card>
-          <Heading action={<Link to="/agents" className="text-sm text-muted hover:text-ink">All agents</Link>}>Agent budgets</Heading>
-          <div className="space-y-5">
-            {agents.slice(0, 4).map((a) => <Budget key={a.id} a={a} />)}
-            {!agents.length && <p className="text-[15px] text-muted">No agent is authorized. <Link className="underline underline-offset-4" to="/agents/new">Create one</Link></p>}
-          </div>
-        </Card>
-        <Card className="lg:col-span-2">
-          <Heading action={<Link to="/payments" className="text-sm text-muted hover:text-ink">All payments</Link>}>Recent escrow and vault payments</Heading>
-          {payments.length ? (
-            <ul className="divide-y divide-line text-sm">
-              {payments.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-                  <span className="min-w-0 flex-1 font-medium">{TX_LABEL[t.kind]}</span>
-                  <span className="tabular-nums">{money(t.amount!, t.asset)}</span>
-                  <Ref kind="tx" id={t.hash} />
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-[15px] text-muted">No confirmed payments yet.</p>}
-        </Card>
-        <Card>
-          <Heading>Recent service purchases</Heading>
-          {data.purchases.slice(0, 4).map((p) => <PurchaseRow key={p.request.id} p={p} />)}
-          {!data.purchases.length && <p className="text-[15px] text-muted">Your agents have not bought anything.</p>}
-        </Card>
+        <EscrowMoney agreements={data.agreements} />
+        <Deadlines agreements={data.agreements} />
       </div>
     </Page>
+  );
+}
+
+const STEPS = [
+  ["Agree on milestones", "Set an amount, a condition and a deadline for each part of the order."],
+  ["Fund the escrow", "The contract holds the money. The supplier cannot take it without your approval or a dispute ruling, and Stellar Trust cannot take it at all."],
+  ["Check the evidence", "The supplier adds documents. An agent can buy a verification report within the budget you set."],
+  ["Approve and pay", "You sign to release each milestone. If you disagree, open a dispute and the arbiter decides."],
+];
+
+const SPLIT = [
+  { label: "Paid to suppliers", tone: "bg-settled", has: ["released"] },
+  { label: "Still held", tone: "bg-navy", has: LIVE },
+  { label: "Refunded to buyers", tone: "bg-muted", has: ["refunded"] },
+  { label: "Settled by a dispute ruling", tone: "bg-brass", has: ["resolved"] },
+];
+
+function EscrowMoney({ agreements }: { agreements: Agreement[] }) {
+  const funded = agreements.filter((a) => a.status === "funded" || a.status === "closed");
+  return (
+    <Card className="lg:col-span-2">
+      <Heading>Where escrow money stands</Heading>
+      {!funded.length && <p className="text-[15px] text-muted">No agreement has been funded yet.</p>}
+      <div className="space-y-6">
+        {[...new Set(funded.map((a) => a.asset))].map((asset) => {
+          const all = funded.filter((a) => a.asset === asset).flatMap((a) => a.milestones);
+          const parts = SPLIT.map((s) => {
+            const ms = all.filter((m) => s.has.includes(m.status));
+            return { ...s, count: ms.length, amount: sum(ms.map((m) => BigInt(m.amount))) };
+          }).filter((p) => p.count);
+          const total = sum(parts.map((p) => p.amount));
+          return (
+            <div key={asset}>
+              <p className="text-sm text-muted"><span className="text-xl font-semibold text-ink tabular-nums">{money(total, asset)}</span> funded in total</p>
+              <div className="mt-3 flex gap-1" aria-hidden>
+                {parts.map((p) => <span key={p.label} style={{ flexGrow: Number((p.amount * 1000n) / (total || 1n)) || 1 }} className={cx("h-2.5 basis-0 rounded-full", p.tone)} />)}
+              </div>
+              <dl className="mt-3 divide-y divide-line text-sm">
+                {parts.map((p) => (
+                  <div key={p.label} className="flex items-center gap-3 py-2.5">
+                    <dt className="flex min-w-0 flex-1 items-center gap-2.5"><span className={cx("size-2.5 shrink-0 rounded-full", p.tone)} aria-hidden />{p.label}</dt>
+                    <dd className="shrink-0 text-right"><span className="font-medium tabular-nums">{money(p.amount, asset)}</span><span className="block text-xs text-muted">{p.count} {p.count === 1 ? "milestone" : "milestones"}</span></dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function Deadlines({ agreements }: { agreements: Agreement[] }) {
+  const next = agreements
+    .filter((a) => a.status === "funded")
+    .flatMap((a) => a.milestones.filter((m) => LIVE.includes(m.status)).map((m) => ({ a, m })))
+    .sort((x, y) => Date.parse(x.m.deadline) - Date.parse(y.m.deadline))
+    .slice(0, 5);
+  return (
+    <Card>
+      <Heading>Next deadlines</Heading>
+      {next.length ? (
+        <ul className="divide-y divide-line text-sm">
+          {next.map(({ a, m }) => (
+            <li key={a.id + m.index}>
+              <Link to={`/agreements/${a.id}`} className="block py-3">
+                <span className="flex justify-between gap-3 font-medium"><span className="min-w-0 truncate">{m.title}</span><span className="shrink-0 tabular-nums">{money(m.amount, a.asset)}</span></span>
+                <span className="mt-0.5 block truncate text-muted">{a.title}</span>
+                <span className="mt-1.5 flex flex-wrap items-center gap-2"><Status value={m.status} />{Date.parse(m.deadline) < Date.now() ? <Badge tone="bad">Was due {day(m.deadline)}</Badge> : <span className="text-muted">Due {day(m.deadline)}</span>}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-[15px] text-muted">No open milestones.</p>}
+    </Card>
   );
 }
 

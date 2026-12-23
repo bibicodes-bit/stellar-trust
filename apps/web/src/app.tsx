@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, Bot, FileCheck2, FileText, LayoutDashboard, type LucideIcon, MessageSquareText, ReceiptText, Settings as Cog } from "lucide-react";
+import { Activity, Bot, ChevronDown, Ellipsis, FileCheck2, FileText, LayoutDashboard, type LucideIcon, MessageSquareText, ReceiptText, Settings as Cog } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import { api, loadSession, saveSession, type Session } from "./api.ts";
 import { Assistant } from "./assistant.tsx";
 import { ActivityPage } from "./pages/activity.tsx";
@@ -24,6 +24,9 @@ const NAV: [string, string, LucideIcon][] = [
   ["/activity", "Activity", Activity],
   ["/settings", "Settings", Cog],
 ];
+
+/** On phones the first four sit in the tab bar and the rest under More. */
+const TABS = 4;
 
 export const Wordmark = ({ light }: { light?: boolean }) => (
   <span className="inline-flex items-center gap-2.5">
@@ -48,8 +51,17 @@ export async function signIn(account: Account): Promise<Session> {
 export function App() {
   const [session, setSession] = useState(loadSession);
   const [chat, setChat] = useState(false);
+  const [menu, setMenu] = useState<"account" | "more" | null>(null);
   const q = useQueryClient();
+  const { pathname } = useLocation();
 
+  useEffect(() => setMenu(null), [pathname, session]);
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(null);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [menu]);
   useEffect(() => {
     const out = () => {
       q.clear();
@@ -68,9 +80,20 @@ export function App() {
 
   return (
     <div className="lg:grid lg:min-h-screen lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="bg-navy text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
-        <div className="flex items-center justify-between px-4 py-3.5 lg:px-5 lg:py-6"><Wordmark light /></div>
-        <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:pb-0">
+      <header className="sticky top-0 z-20 bg-navy pt-[env(safe-area-inset-top)] text-white lg:hidden">
+        <div className="flex h-14 items-center gap-1 pl-4 pr-2">
+          <span className="mr-auto"><Wordmark light /></span>
+          <button type="button" aria-expanded={menu === "account"} onClick={() => setMenu(menu === "account" ? null : "account")} className="flex min-h-11 items-center gap-1 rounded-md px-3 text-sm font-medium">
+            <span className="sr-only">Account: </span>{session.account.role ?? "Wallet"}<ChevronDown className="size-4 text-white/70" aria-hidden />
+          </button>
+          <button type="button" aria-label="Ask Stellar Trust AI" onClick={() => setChat(true)} className="grid size-11 place-items-center rounded-md"><MessageSquareText className="size-5" aria-hidden /></button>
+        </div>
+        {menu === "account" && <div className="absolute inset-x-0 top-full bg-navy shadow-xl"><AccountPanel session={session} onSwitch={enter} /></div>}
+      </header>
+      {menu && <div aria-hidden className="fixed inset-0 z-10 bg-navy/40 lg:hidden" onClick={() => setMenu(null)} />}
+      <aside className="hidden bg-navy text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <div className="px-5 pb-4 pt-5"><Wordmark light /></div>
+        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-1 [scrollbar-width:thin]">
           {NAV.map(([to, label, Icon]) => (
             <NavLink
               key={to}
@@ -85,9 +108,14 @@ export function App() {
             </NavLink>
           ))}
         </nav>
+        <div className="px-3 pb-2">
+          <button type="button" onClick={() => setChat(true)} className="flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-medium text-white ring-1 ring-inset ring-white/25 hover:bg-white/10">
+            <MessageSquareText className="size-4" aria-hidden /> Ask Stellar Trust AI
+          </button>
+        </div>
         <AccountPanel session={session} onSwitch={enter} />
       </aside>
-      <main key={session.account.address} className="min-w-0 pb-20">
+      <main key={session.account.address} className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <Routes>
           <Route path="/" element={<OverviewPage />} />
           <Route path="/agreements" element={<AgreementsPage />} />
@@ -103,17 +131,32 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <button
-        type="button"
-        onClick={() => setChat(true)}
-        className="fixed bottom-5 right-5 z-10 inline-flex min-h-12 items-center gap-2 rounded-full bg-navy px-5 text-sm font-medium text-white shadow-lg ring-1 ring-white/20 hover:bg-[#1c3560]"
-      >
-        <MessageSquareText className="size-4" aria-hidden /> <span className="max-sm:sr-only">Ask Stellar Trust AI</span>
-      </button>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {menu === "more" && (
+          <div className="absolute inset-x-0 bottom-full border-t border-line bg-surface p-2 shadow-xl">
+            {NAV.slice(TABS).map(([to, label, Icon]) => (
+              <NavLink key={to} to={to} className={({ isActive }) => cx("flex min-h-12 items-center gap-3 rounded-md px-3 text-[15px]", isActive && "bg-canvas font-medium")}>
+                <Icon className="size-5" aria-hidden />{label}
+              </NavLink>
+            ))}
+          </div>
+        )}
+        <div className="mx-auto grid max-w-xl grid-cols-5">
+          {NAV.slice(0, TABS).map(([to, label, Icon]) => (
+            <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => tab(isActive)}><Icon className="size-5" aria-hidden />{label}</NavLink>
+          ))}
+          <button type="button" aria-expanded={menu === "more"} onClick={() => setMenu(menu === "more" ? null : "more")} className={tab(NAV.slice(TABS).some(([to]) => to === pathname))}>
+            <Ellipsis className="size-5" aria-hidden />More
+          </button>
+        </div>
+      </nav>
       <Assistant open={chat} onClose={() => setChat(false)} />
     </div>
   );
 }
+
+const tab = (active: boolean) =>
+  cx("flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 text-[11px]", active ? "border-brass font-semibold text-ink" : "border-transparent text-muted");
 
 function AccountPanel({ session, onSwitch }: { session: Session; onSwitch: (a: Account) => Promise<void> }) {
   const { account } = session;
@@ -131,7 +174,7 @@ function AccountPanel({ session, onSwitch }: { session: Session; onSwitch: (a: A
                 type="button"
                 aria-pressed={account.role === r}
                 onClick={() => onSwitch({ kind: "demo", role: r, address: demo[r] }).then(() => setError(""), (e) => setError(e.message))}
-                className={cx("min-h-8 rounded px-1 text-xs", account.role === r ? "bg-white font-medium text-navy" : "text-white/80 hover:bg-white/10")}
+                className={cx("min-h-11 rounded px-1 text-sm lg:min-h-8 lg:text-xs", account.role === r ? "bg-white font-medium text-navy" : "text-white/80 hover:bg-white/10")}
               >
                 {r}
               </button>
@@ -144,7 +187,7 @@ function AccountPanel({ session, onSwitch }: { session: Session; onSwitch: (a: A
       )}
       <p className="flex w-full items-center justify-between gap-3 text-xs text-white/60">
         <span title={account.address}>{short(account.address)} on Testnet</span>
-        <button type="button" className="underline underline-offset-4 hover:text-white" onClick={() => { saveSession(null); window.dispatchEvent(new Event("signed-out")); }}>
+        <button type="button" className="min-h-11 shrink-0 underline underline-offset-4 hover:text-white lg:min-h-0" onClick={() => { saveSession(null); window.dispatchEvent(new Event("signed-out")); }}>
           Sign out
         </button>
       </p>

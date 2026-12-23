@@ -17,13 +17,15 @@ export const day = (d: string) => new Date(d).toLocaleDateString(undefined, { da
 export const when = (d: string) =>
   new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "ghost" | "light" | "outline-light";
 const buttonClass = (variant: Variant, className?: string) =>
   cx(
-    "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50",
+    "inline-flex min-h-11 items-center lg:min-h-10 justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50",
     variant === "primary" && "bg-navy text-white hover:bg-[#1c3560]",
     variant === "secondary" && "border border-line bg-surface hover:bg-canvas",
     variant === "danger" && "border border-danger/30 bg-surface text-danger hover:bg-danger-soft",
+    variant === "light" && "bg-white text-navy hover:bg-white/90",
+    variant === "outline-light" && "border border-white/35 text-white hover:bg-white/10",
     variant === "ghost" && "text-muted hover:bg-canvas hover:text-ink",
     className,
   );
@@ -54,8 +56,8 @@ export const Heading = ({ children, action }: { children: ReactNode; action?: Re
 );
 
 export const Page = ({ title, lead, action, children }: { title: string; lead?: ReactNode; action?: ReactNode; children: ReactNode }) => (
-  <div className="mx-auto max-w-6xl px-4 py-7 sm:px-8 sm:py-9">
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+  <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-7">
+    <header className="mb-5 flex sm:mb-7 flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
         {lead && <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{lead}</p>}
@@ -67,7 +69,7 @@ export const Page = ({ title, lead, action, children }: { title: string; lead?: 
 );
 
 export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
-  <div className="rounded-lg border border-dashed border-line px-6 py-10 text-center">
+  <div className="rounded-lg border border-dashed border-line px-6 py-7 text-center">
     <p className="font-medium">{title}</p>
     {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{children}</p>}
     {action && <div className="mt-4">{action}</div>}
@@ -135,7 +137,7 @@ export function CopyButton({ value }: { value: string }) {
     <button
       type="button"
       aria-label={done ? "Copied" : "Copy"}
-      className="rounded p-1 text-muted hover:text-ink"
+      className="-my-2 rounded p-2.5 text-muted hover:text-ink lg:my-0 lg:p-1"
       onClick={async () => {
         await navigator.clipboard.writeText(value);
         setDone(true);
@@ -171,8 +173,9 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
     </div>
   );
 }
+/** 16px on touch layouts: iOS zooms the page into any smaller field. */
 export const inputClass =
-  "block w-full min-h-10 rounded-md border border-line bg-surface px-3 py-2 text-[15px] placeholder:text-muted/70 focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy";
+  "block w-full min-h-11 rounded-md border border-line bg-surface px-3 py-2 text-base lg:min-h-10 lg:text-[15px] placeholder:text-muted/70 focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy";
 
 export function Modal({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);

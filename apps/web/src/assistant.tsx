@@ -34,8 +34,8 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
   }
   if (!open) return null;
   return (
-    <aside aria-label="Stellar Trust AI" className="fixed inset-y-0 right-0 z-20 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-2xl">
-      <header className="flex items-center justify-between border-b border-line px-5 py-4">
+    <aside aria-label="Stellar Trust AI" className="fixed inset-y-0 right-0 z-30 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-2xl">
+      <header className="flex items-center justify-between border-b border-line px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
         <div><h2 className="font-semibold">Stellar Trust AI</h2><p className="text-xs text-muted">Can draft, read and ask. Only you can approve or sign.</p></div>
         <button type="button" aria-label="Close" onClick={onClose} className="rounded p-2 text-muted hover:text-ink"><X className="size-5" /></button>
       </header>
@@ -53,7 +53,7 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
         {m.error && <Notice tone="bad">{m.error.message}</Notice>}
         <div ref={end} />
       </div>
-      <form className="flex gap-2 border-t border-line p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }}>
+      <form className="flex gap-2 border-t border-line p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }}>
         <input aria-label="Message" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about an agreement or agent" disabled={!cfg.data?.ai.configured} />
         <Button type="submit" aria-label="Send" disabled={!text.trim() || m.isPending}><Send className="size-4" /></Button>
       </form>
