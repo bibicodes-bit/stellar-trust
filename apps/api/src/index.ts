@@ -9,11 +9,12 @@ import { Chain } from "./chain.ts";
 import { loadConfig } from "./config.ts";
 import { createContext } from "./context.ts";
 import { openDb } from "./db.ts";
+import { smtpMailer } from "./mail.ts";
 import { reconcile } from "./transactions.ts";
 
 const config = loadConfig();
 const db = await openDb({ url: config.databaseUrl, dataDir: config.dataDir });
-const ctx = createContext(db, new Chain(config.rpcUrl), config);
+const ctx = createContext(db, new Chain(config.rpcUrl), config, smtpMailer());
 
 const root = new Hono();
 root.route("/", createApp(ctx));

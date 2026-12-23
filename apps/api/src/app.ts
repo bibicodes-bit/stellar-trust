@@ -9,6 +9,7 @@ import { addEvidence, agreementDetail, createAgreement, getAgreement, listAgreem
 import { aiConfigured, analyzeEvidence, chat, draftAgreement } from "./ai.ts";
 import { createChallenge, createSession, sessionAddress } from "./auth.ts";
 import type { Ctx } from "./context.ts";
+import { codeSchema, emailSchema, removeEmail, sendCode, verifyCode } from "./email.ts";
 import { HttpError } from "./errors.ts";
 import { getProfile, profileSchema, profilesOf, saveProfile } from "./profiles.ts";
 import { agents, auditEvents, evidence, paymentRequests, receipts, transactions } from "./schema.ts";
@@ -43,6 +44,7 @@ export function createApp(c: Ctx) {
       facilitator: c.config.facilitatorUrl,
       services: c.config.services,
       assets: ASSETS,
+      email: { configured: Boolean(c.mail) },
       ai: { configured: aiConfigured(), model: c.config.aiModel },
     }),
   );
@@ -67,6 +69,18 @@ export function createApp(c: Ctx) {
   app.get("/profile", async (x) => x.json(await getProfile(c.db, x.get("address"))));
   app.post("/profile", async (x) => {
     await saveProfile(c.db, x.get("address"), await body(x, profileSchema));
+    return x.json(await getProfile(c.db, x.get("address")));
+  });
+  app.post("/profile/email", async (x) => {
+    await sendCode(c, x.get("address"), (await body(x, emailSchema)).email);
+    return x.json(await getProfile(c.db, x.get("address")));
+  });
+  app.post("/profile/email/verify", async (x) => {
+    await verifyCode(c, x.get("address"), (await body(x, codeSchema)).code);
+    return x.json(await getProfile(c.db, x.get("address")));
+  });
+  app.post("/profile/email/remove", async (x) => {
+    await removeEmail(c.db, x.get("address"));
     return x.json(await getProfile(c.db, x.get("address")));
   });
 

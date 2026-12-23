@@ -108,6 +108,12 @@ Claude Opus 5.6. It has nine tools, and none can approve, release, sign or chang
 that Claude declines can be retried on another Claude model automatically (server-side fallback).
 Without a key, a simple text parser drafts agreements and says so.
 
+## Profile email
+
+Optional. Set `SMTP_USER` and `SMTP_PASS` in `.env` to let people add an email to their profile. The
+app emails a 6-digit code, and only a verified address is saved to the profile and shown to people in
+the same agreement. It is not a way to sign in. For Gmail, use an app password.
+
 ## Security
 
 Who can do what, what is enforced where, and how keys are handled: [docs/security.md](docs/security.md).

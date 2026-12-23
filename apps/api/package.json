@@ -4,5 +4,17 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
-  "dependencies": { "@stellar-trust/shared": "*", "@stellar-trust/agent": "*", "@anthropic-ai/sdk": "^1.25.0", "@electric-sql/pglite": "^0.6.4", "@hono/node-server": "^2", "@stellar/stellar-sdk": "^17.5.0", "drizzle-orm": "^0.45.4", "hono": "^4", "postgres": "^3", "zod": "^4" }
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@hono/node-server": "^2",
+    "@stellar-trust/agent": "*",
+    "@stellar-trust/shared": "*",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4",
+    "nodemailer": "^11.1.0",
+    "postgres": "^3",
+    "zod": "^4"
+  }
 }

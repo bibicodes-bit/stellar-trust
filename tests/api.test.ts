@@ -9,7 +9,8 @@ import { createApp } from "../apps/api/src/app.ts";
 import type { Chain } from "../apps/api/src/chain.ts";
 import { createContext, type Ctx } from "../apps/api/src/context.ts";
 import { openDb } from "../apps/api/src/db.ts";
-import { agents, agreements, evidence, milestones, paymentRequests } from "../apps/api/src/schema.ts";
+import type { Mail } from "../apps/api/src/mail.ts";
+import { agents, agreements, emailCodes, evidence, milestones, paymentRequests, profileEmails } from "../apps/api/src/schema.ts";
 
 /** Real database, routes and policy. Only the network is replaced. */
 const service = { id: "document-verification", name: "Document Verification", description: "", url: "http://service.test", payTo: Keypair.random().publicKey() };
@@ -92,8 +93,72 @@ describe("profile", () => {
   });
   it("shows profiles only to people in the same agreement", async () => {
     const { id } = (await http(buyer, "/agreements", input())).body;
-    expect((await http(buyer, `/agreements/${id}`)).body.profiles).toEqual({ [seller.publicKey()]: me });
+    expect((await http(buyer, `/agreements/${id}`)).body.profiles).toEqual({ [seller.publicKey()]: { ...me, email: null } });
     expect((await http(stranger, `/agreements/${id}`)).body.profiles).toBeUndefined();
+  });
+});
+
+describe("email verification", () => {
+  const inbox: Mail[] = [];
+  const lastCode = () => inbox.at(-1)!.text.match(/\b\d{6}\b/)![0];
+  const other = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+  const age = (ms: number) => c.db.update(emailCodes).set({ createdAt: new Date(Date.now() - ms) });
+  const send = (who: Keypair, email: string) => http(who, "/profile/email", { email });
+  const verify = (who: Keypair, code: string) => http(who, "/profile/email/verify", { code });
+  beforeEach(async () => {
+    inbox.length = 0;
+    c.mail = async (m) => void inbox.push(m);
+    await c.db.delete(emailCodes);
+    await c.db.delete(profileEmails);
+  });
+
+  it("says so when no email account is set up", async () => {
+    c.mail = undefined;
+    expect((await send(seller, "ada@example.com")).status).toBe(503);
+    expect((await http(seller, "/profile")).body).toMatchObject({ email: null, pendingEmail: null });
+  });
+  it("shows an email to partners only after the right code, which works once", async () => {
+    const { id } = (await http(buyer, "/agreements", input())).body;
+    const seen = async () => (await http(buyer, `/agreements/${id}`)).body.profiles[seller.publicKey()].email;
+    expect((await send(seller, " Ada@Example.com ")).body).toMatchObject({ email: null, pendingEmail: "ada@example.com" });
+    expect(inbox).toHaveLength(1);
+    expect(inbox[0]!.to).toBe("ada@example.com");
+    expect((await verify(seller, other(lastCode()))).status).toBe(400);
+    expect((await verify(buyer, lastCode())).status).toBe(400);
+    expect(await seen()).toBeNull();
+    expect((await verify(seller, lastCode())).body).toMatchObject({ email: "ada@example.com", pendingEmail: null });
+    expect(await seen()).toBe("ada@example.com");
+    expect((await verify(seller, lastCode())).status).toBe(400);
+    expect((await http(seller, "/profile/email/remove", {})).body.email).toBeNull();
+    expect(await seen()).toBeNull();
+  });
+  it("stops guessing after five tries, even in parallel, and refuses old codes", async () => {
+    await send(seller, "ada@example.com");
+    const code = lastCode();
+    await Promise.all(Array.from({ length: 5 }, () => verify(seller, other(code))));
+    expect((await verify(seller, code)).status).toBe(400);
+    await age(2 * 60_000);
+    await send(seller, "ada@example.com");
+    await c.db.update(emailCodes).set({ expiresAt: new Date(Date.now() - 1) });
+    expect((await verify(seller, lastCode())).status).toBe(400);
+  });
+  it("limits how often codes go to one account and one inbox", async () => {
+    expect((await send(seller, "not an email")).status).toBe(400);
+    expect((await send(seller, "a@example.com\nBcc: b@example.com")).status).toBe(400);
+    for (let i = 0; i < 5; i++) {
+      expect((await send(seller, "ada@example.com")).status).toBe(200);
+      expect((await send(seller, "ada@example.com")).status).toBe(429);
+      await age(2 * 60_000);
+    }
+    expect((await send(seller, "new@example.com")).status).toBe(429);
+    expect((await send(stranger, "ada@example.com")).status).toBe(429);
+    expect(inbox).toHaveLength(5);
+  });
+  it("does not leave a code waiting when sending fails", async () => {
+    c.mail = async () => { throw new Error("down"); };
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await send(seller, "ada@example.com")).status).toBe(502);
+    expect((await http(seller, "/profile")).body.pendingEmail).toBeNull();
   });
 });
 

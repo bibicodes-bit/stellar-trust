@@ -19,6 +19,24 @@ export const profiles = pgTable("profiles", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+/** An address lands here only after its owner entered the code we sent. */
+export const profileEmails = pgTable("profile_emails", {
+  address: text("address").primaryKey(),
+  email: text("email").notNull(),
+  verifiedAt: ts("verified_at").notNull().defaultNow(),
+});
+
+/** One row per code sent. Also what the sending limits count. */
+export const emailCodes = pgTable("email_codes", {
+  id: text("id").primaryKey(),
+  address: text("address").notNull(),
+  email: text("email").notNull(),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: created(),
+});
+
 export const authChallenges = pgTable("auth_challenges", {
   id: text("id").primaryKey(),
   address: text("address").notNull(),

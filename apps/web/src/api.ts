@@ -132,8 +132,8 @@ export interface Profile {
   business: string;
 }
 export interface AgreementDetail extends Agreement {
-  /** By address. Set by each person, not verified. */
-  profiles: Record<string, Profile>;
+  /** By address. Names are not checked; an email is there only once verified. */
+  profiles: Record<string, Profile & { email: string | null }>;
   evidence: Evidence[];
   transactions: Tx[];
   analyses: Analysis[];
@@ -166,6 +166,7 @@ export interface AppConfig {
   facilitator: string;
   services: { id: string; name: string; description: string; url: string; payTo: string }[];
   ai: { configured: boolean; model: string };
+  email: { configured: boolean };
 }
 export interface AuditEvent {
   id: number;
