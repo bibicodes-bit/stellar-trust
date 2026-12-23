@@ -4,6 +4,7 @@ import { Check, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { type Agent, type AgreementDetail, api, type Agreement, type Analysis, type AppConfig, type DraftResponse, type Evidence, loadSession, type Milestone, type Purchase, type ServiceResponse } from "../api.ts";
+import { MoneyFlow } from "../money-flow.tsx";
 import { Badge, Button, ButtonLink, Card, cx, day, Empty, Fact, Field, Heading, inputClass, Modal, money, Notice, Page, PurchaseRow, Ref, short, Status, TX_LABEL, TxNotice, useRefresh, useTx, when } from "../ui.tsx";
 import { demoAddresses } from "../wallet.ts";
 import { Progress } from "./overview.tsx";
@@ -13,7 +14,7 @@ export function AgreementsPage() {
   return (
     <Page title="Agreements" action={<ButtonLink to="/agreements/new">New agreement</ButtonLink>}>
       {error && <Notice tone="bad">{error.message}</Notice>}
-      {data && !data.length && <Empty title="No agreements yet" action={<ButtonLink to="/agreements/new">Create an agreement</ButtonLink>}>Agreements where you are the buyer, seller or arbiter appear here.</Empty>}
+      {data && !data.length && <Empty picture={0} title="No agreements yet" action={<ButtonLink to="/agreements/new">Create an agreement</ButtonLink>}>Agreements where you are the buyer, seller or arbiter appear here.</Empty>}
       <div className="grid gap-5 md:grid-cols-2">{data?.map((a) => <Card key={a.id}><Progress a={a} /></Card>)}</div>
     </Page>
   );
@@ -24,6 +25,7 @@ const EXAMPLE = "I need a supplier agreement worth 2,000 XLM for solar equipment
 
 export function NewAgreementPage() {
   const nav = useNavigate();
+  const refresh = useRefresh();
   const given = (useLocation().state as { draft?: AgreementDraft } | null)?.draft;
   const demo = loadSession()!.account.kind === "demo" ? demoAddresses() : null;
   const [f, set] = useState({
@@ -43,7 +45,7 @@ export function NewAgreementPage() {
       if (!r.success) throw new Error(r.error.issues[0]!.message);
       return api<{ id: string }>("/agreements", r.data);
     },
-    onSuccess: ({ id }) => nav(`/agreements/${id}`),
+    onSuccess: ({ id }) => { nav(`/agreements/${id}`); void refresh(); },
   });
   const bind = (k: "title" | "description" | "asset" | "total" | "seller" | "arbiter") => ({ value: f[k], className: inputClass, onChange: (e: { target: { value: string } }) => set({ ...f, [k]: e.target.value }) });
   const edit = (i: number, v: Partial<(typeof f.milestones)[number]>) => set({ ...f, milestones: f.milestones.map((m, n) => (n === i ? { ...m, ...v } : m)) });
@@ -122,7 +124,7 @@ export function AgreementPage() {
   const says = (who: string) => [a.profiles[who]?.name, a.profiles[who]?.business].filter(Boolean).join(", ");
   const party = (label: string, who: string) => <Fact label={label}><Ref kind="account" id={who} />{who === me && " (you)"}{says(who) && <span className="block font-normal text-muted">{says(who)}</span>}{a.profiles[who]?.email && <span className="block break-all font-normal text-muted">{a.profiles[who].email} <Check className="inline size-3.5 text-settled" aria-label="Verified email" /></span>}</Fact>;
   return (
-    <Page title={a.title} lead={a.description} action={<Status value={a.status} />}>
+    <Page plain title={a.title} lead={a.description} action={<Status value={a.status} />}>
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[5] lg:top-3 mb-5 empty:hidden"><TxNotice tx={tx} /></div>
       {buyer && (a.status === "draft" || a.status === "created") && (
         <Card className="mb-5 border-brass/40 bg-brass-soft">
@@ -145,7 +147,8 @@ export function AgreementPage() {
         </dl>
         {Object.keys(a.profiles).length > 0 && <p className="mt-4 text-xs text-muted">Nobody checks names. A tick means the person can open that inbox, not that they are who they say. Go by the address.</p>}
       </Card>
-      <ol className="space-y-5">{a.milestones.map((m) => <li key={m.index}><MilestoneCard a={a} m={m} me={me} tx={tx} /></li>)}</ol>
+      <MoneyFlow a={a} />
+      <ol className="space-y-5">{a.milestones.map((m) => <li key={m.index} id={`milestone-${m.index}`} className="scroll-mt-20 lg:scroll-mt-5"><MilestoneCard a={a} m={m} me={me} tx={tx} /></li>)}</ol>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Card>
           <Heading>Escrow transactions</Heading>
@@ -190,14 +193,14 @@ function MilestoneCard({ a, m, me, tx }: { a: AgreementDetail; m: Milestone; me:
     <Card>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">{m.title}</h2>
+          <h2 className="flex items-baseline gap-3 text-xl font-semibold tracking-tight"><span aria-hidden className="text-xs font-medium text-brass tabular-nums">{String(m.index + 1).padStart(2, "0")}</span>{m.title}</h2>
           <p className="mt-0.5 max-w-2xl text-[15px] text-muted">{m.condition}</p>
         </div>
         <div className="shrink-0 text-right"><p className="text-lg sm:text-xl font-semibold tabular-nums">{money(m.amount, a.asset)}</p><p className={cx("text-sm", overdue && funded && m.status === "pending" ? "text-danger" : "text-muted")}>{overdue ? "Was due" : "Due"} {day(m.deadline)}</p></div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2"><Status value={m.status} />{m.approvalRequestedAt && <Badge tone="wait">Review requested</Badge>}</div>
       {evidence.length > 0 && (
-        <ul className="mt-4 divide-y divide-line rounded-md border border-line">
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
           {evidence.map((e) => <EvidenceItem key={e.id} e={e} onVerify={buyer && e.source === "seller" && LIVE.includes(m.status) ? () => setBuying(e) : undefined} />)}
         </ul>
       )}
@@ -251,7 +254,7 @@ function AnalysisView({ x, stale }: { x: Analysis; stale: boolean }) {
   const { result: r } = x;
   const list = (t: string, items: string[]) => items.length > 0 && <div><p className="font-medium">{t}</p><ul className="mt-1 list-disc space-y-1 pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
   return (
-    <div className="mt-4 space-y-3 rounded-md bg-canvas p-4 text-sm">
+    <div className="mt-4 space-y-3 rounded-xl bg-canvas p-4 text-sm">
       <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">Stellar Trust AI</span><Badge tone={ADVICE[r.recommendation][1]}>{ADVICE[r.recommendation][0]}</Badge>{stale && <Badge>Evidence changed since</Badge>}</p>
       <p>{r.summary}</p>
       {list("Inconsistencies", r.inconsistencies)}{list("Missing", r.missing)}{list("Supports the condition", r.supports)}
@@ -322,7 +325,7 @@ function Buy({ open, onClose, e }: { open: boolean; onClose: () => void; e: Evid
           <p>The agent sends “{e?.title}” to the Document Verification service, pays its price through x402 from its own vault, and attaches the report here.</p>
           {data && !usable.length && <Notice>You have no authorized agent. <Link className="underline" to="/agents/new">Create one</Link></Notice>}
           {usable.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3.5">
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3.5">
               <span><span className="font-medium">{a.name}</span><span className="block text-sm text-muted">{money(BigInt(a.budget) - BigInt(a.spent), a.asset)} left, up to {money(a.maxPerPayment, a.asset)} per payment</span></span>
               <Button busy={m.isPending && m.variables?.id === a.id} disabled={m.isPending} onClick={() => m.mutate(a)}>Send agent</Button>
             </div>

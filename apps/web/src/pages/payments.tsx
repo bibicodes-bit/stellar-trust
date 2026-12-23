@@ -33,11 +33,11 @@ export function PaymentsPage() {
     <Page title="Payments" lead="Agents pay services through x402. Escrow pays suppliers, and only when a buyer signs.">
       <div role="group" aria-label="Filter payments" className="mb-4 flex flex-wrap gap-1.5">
         {FILTERS.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cx("min-h-11 rounded-md px-3 lg:min-h-9 text-sm", filter === k ? "bg-navy text-white" : "border border-line bg-surface hover:bg-canvas")}>{label}</button>
+          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cx("min-h-11 rounded-full px-4 lg:min-h-9 text-sm", filter === k ? "bg-fill text-on-fill" : "border border-line bg-surface hover:bg-canvas")}>{label}</button>
         ))}
       </div>
       {error && <Notice tone="bad">{error.message}</Notice>}
-      {data && !list.length && <Empty title="No payments here yet" />}
+      {data && !list.length && <Empty picture={3} title="No payments here yet" />}
       {list.length > 0 && (
         <Card className="p-0">
           <ul className="divide-y divide-line text-sm md:hidden">

@@ -11,7 +11,7 @@ export function AgentsPage() {
   return (
     <Page title="Agents" lead="Each agent spends from its own vault contract, which refuses any payment outside the limits you sign." action={<ButtonLink to="/agents/new">New agent</ButtonLink>}>
       {error && <Notice tone="bad">{error.message}</Notice>}
-      {data && !data.length && <Empty title="No agents yet" action={<ButtonLink to="/agents/new">Create an agent</ButtonLink>}>Give one a budget, a per-payment limit and the services it may pay.</Empty>}
+      {data && !data.length && <Empty picture={1} title="No agents yet" action={<ButtonLink to="/agents/new">Create an agent</ButtonLink>}>Give one a budget, a per-payment limit and the services it may pay.</Empty>}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{data?.map((a) => <Card key={a.id}><Budget a={a} /></Card>)}</div>
     </Page>
   );
@@ -22,6 +22,7 @@ const endOfDay = (d: string) => new Date(`${d}T23:59:59`).toISOString();
 
 export function NewAgentPage() {
   const nav = useNavigate();
+  const refresh = useRefresh();
   const cfg = useQuery({ queryKey: ["config"], queryFn: () => api<AppConfig>("/config"), staleTime: Infinity });
   const [f, set] = useState({ name: "Procurement Assistant", purpose: "Checks supplier documents before I approve a milestone.", asset: "XLM", maxPerPayment: "5", budget: "20", expires: inDays(30) });
   const [services, setServices] = useState<string[] | null>(null);
@@ -32,7 +33,7 @@ export function NewAgentPage() {
       if (!r.success) throw new Error(r.error.issues[0]!.message);
       return api<{ id: string }>("/agents", r.data);
     },
-    onSuccess: ({ id }) => nav(`/agents/${id}`),
+    onSuccess: ({ id }) => { nav(`/agents/${id}`); void refresh(); },
   });
   const text = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => set({ ...f, [k]: e.target.value }), className: inputClass });
   return (
@@ -50,8 +51,8 @@ export function NewAgentPage() {
           <fieldset>
             <legend className="text-sm font-medium">Services it may pay</legend>
             {cfg.data?.services.map((s) => (
-              <label key={s.id} className="mt-2 flex gap-3 rounded-md border border-line p-3 text-sm">
-                <input type="checkbox" className="mt-0.5 size-4 accent-navy" checked={chosen.includes(s.id)} onChange={(e) => setServices(e.target.checked ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} />
+              <label key={s.id} className="mt-2 flex gap-3 rounded-xl border border-line p-3 text-sm">
+                <input type="checkbox" className="mt-0.5 size-4 accent-fill" checked={chosen.includes(s.id)} onChange={(e) => setServices(e.target.checked ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} />
                 <span><span className="font-medium">{s.name}</span> <span className="text-muted">Demo service. {s.description}</span></span>
               </label>
             ))}
@@ -76,7 +77,7 @@ export function AgentPage() {
   const left = BigInt(a.budget) - BigInt(a.spent);
   const expired = new Date(a.expiresAt) < new Date();
   return (
-    <Page title={a.name} lead={a.purpose} action={<div className="flex items-center gap-2"><Status value={a.status} />{expired && <Status value="Expired" />}</div>}>
+    <Page plain title={a.name} lead={a.purpose} action={<div className="flex items-center gap-2"><Status value={a.status} />{expired && <Status value="Expired" />}</div>}>
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[5] lg:top-3 mb-5 empty:hidden"><TxNotice tx={tx} /></div>
       {a.status === "draft" && (
         <Card className="mb-5 border-brass/40 bg-brass-soft">

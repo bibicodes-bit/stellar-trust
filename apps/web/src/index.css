@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "@fontsource-variable/instrument-sans";
 
+/* Laptops with the browser's bars open leave about 580px. */
+@custom-variant short (@media (max-height: 760px));
+
 @theme {
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --color-canvas: #f5f6f8;
@@ -8,9 +11,14 @@
   --color-line: #dfe3ea;
   --color-ink: #10213d;
   --color-muted: #56637a;
+  /* Panels stay navy in both themes. Fill is for buttons and selected items, and turns light on dark. */
   --color-navy: #10213d;
+  --color-fill: #10213d;
+  --color-fill-hover: #1c3560;
+  --color-on-fill: #ffffff;
   --color-brass: #b97a12;
   --color-brass-soft: #fcf3e0;
+  --color-brass-ink: #84560a;
   --color-settled: #0c6b50;
   --color-settled-soft: #e4f3ed;
   --color-danger: #b3261e;
@@ -19,8 +27,32 @@
   --color-agent-soft: #eeebfa;
 }
 
+:root { --dots: #10213d; color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dots: #46618f;
+  --color-canvas: #17233b;
+  --color-surface: #0c1526;
+  --color-line: #2a3851;
+  --color-ink: #eef2f8;
+  --color-muted: #a5b1c5;
+  --color-navy: #192c4e;
+  --color-fill: #eef2f8;
+  --color-fill-hover: #ffffff;
+  --color-on-fill: #10213d;
+  --color-brass: #e0a63a;
+  --color-brass-soft: #32270f;
+  --color-brass-ink: #ecc06a;
+  --color-settled: #4cc29a;
+  --color-settled-soft: #0f2f29;
+  --color-danger: #ff958c;
+  --color-danger-soft: #3a1b1f;
+  --color-agent: #b9aaf5;
+  --color-agent-soft: #272048;
+}
+
 @layer base {
-  body { @apply bg-canvas text-ink font-sans antialiased; }
+  body { @apply bg-surface text-ink font-sans antialiased; }
   h1, h2, h3 { text-wrap: balance; }
   button, [role="button"], select, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }

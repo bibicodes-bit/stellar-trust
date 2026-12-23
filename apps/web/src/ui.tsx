@@ -4,6 +4,7 @@ import { Check, Copy, ExternalLink, LoaderCircle, TriangleAlert, UserRound, X } 
 import { Link } from "react-router";
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api, loadSession, type Purchase, type Tx } from "./api.ts";
+import { DotPicture } from "./dots.tsx";
 import { signTransaction } from "./wallet.ts";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -20,11 +21,11 @@ export const when = (d: string) =>
 type Variant = "primary" | "secondary" | "danger" | "ghost" | "light" | "outline-light";
 const buttonClass = (variant: Variant, className?: string) =>
   cx(
-    "inline-flex min-h-11 items-center lg:min-h-10 justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50",
-    variant === "primary" && "bg-navy text-white hover:bg-[#1c3560]",
+    "inline-flex min-h-11 items-center lg:min-h-10 justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors disabled:opacity-50",
+    variant === "primary" && "bg-fill text-on-fill hover:bg-fill-hover",
     variant === "secondary" && "border border-line bg-surface hover:bg-canvas",
     variant === "danger" && "border border-danger/30 bg-surface text-danger hover:bg-danger-soft",
-    variant === "light" && "bg-white text-navy hover:bg-white/90",
+    variant === "light" && "bg-white text-[#10213d] hover:bg-white/90",
     variant === "outline-light" && "border border-white/35 text-white hover:bg-white/10",
     variant === "ghost" && "text-muted hover:bg-canvas hover:text-ink",
     className,
@@ -39,27 +40,31 @@ export function Button({ variant = "primary", busy, children, className, ...p }:
   );
 }
 
-export const ButtonLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Link to={to} className={buttonClass("primary")}>{children}</Link>
+export const ButtonLink = ({ to, variant = "primary", children }: { to: string; variant?: Variant; children: ReactNode }) => (
+  <Link to={to} className={buttonClass(variant)}>{children}</Link>
 );
 
 /** Defaults step aside when className sets its own background or padding. */
 export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <section className={cx("min-w-0 rounded-lg border", !/\bborder-/.test(className) && "border-line", !/\bbg-/.test(className) && "bg-surface", !/\bp-\d/.test(className) && "p-5", className)}>{children}</section>
+  <section className={cx("min-w-0 rounded-2xl border", !/\bborder-/.test(className) && "border-line", !/\bbg-/.test(className) && "bg-surface", !/\bp-\d/.test(className) && "p-5", className)}>{children}</section>
 );
 
 export const Heading = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-    <h2 className="text-base font-semibold">{children}</h2>
+    <h2 className="text-lg font-semibold tracking-tight">{children}</h2>
     {action}
   </div>
 );
 
-export const Page = ({ title, lead, action, children }: { title: string; lead?: ReactNode; action?: ReactNode; children: ReactNode }) => (
-  <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-7">
-    <header className="mb-5 flex sm:mb-7 flex-wrap items-end justify-between gap-4">
+/** The gold full stop ends our own headlines. */
+export const Stop = () => <span aria-hidden className="text-brass">.</span>;
+
+/** Pages named by a person pass `plain`, so their title is shown exactly as written. */
+export const Page = ({ title, lead, action, plain, children }: { title: string; plain?: boolean; lead?: ReactNode; action?: ReactNode; children: ReactNode }) => (
+  <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-7 short:sm:py-5">
+    <header className="mb-5 flex sm:mb-7 short:sm:mb-5 flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
+        <h1 className="break-words text-[1.875rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[2.5rem] short:sm:text-4xl">{title}{!plain && <Stop />}</h1>
         {lead && <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{lead}</p>}
       </div>
       {action}
@@ -68,9 +73,10 @@ export const Page = ({ title, lead, action, children }: { title: string; lead?: 
   </div>
 );
 
-export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
-  <div className="rounded-lg border border-dashed border-line px-6 py-7 text-center">
-    <p className="font-medium">{title}</p>
+export const Empty = ({ title, children, action, picture }: { title: string; picture?: number; children?: ReactNode; action?: ReactNode }) => (
+  <div className="rounded-2xl border border-line bg-surface px-6 py-8 text-center">
+    {picture !== undefined && <div className="mx-auto mb-5 w-full max-w-64 rounded-2xl bg-navy p-4"><DotPicture index={picture} className="block h-32 w-full" /></div>}
+    <p className="text-lg font-semibold tracking-tight">{title}</p>
     {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{children}</p>}
     {action && <div className="mt-4">{action}</div>}
   </div>
@@ -80,12 +86,12 @@ type Tone = "neutral" | "good" | "wait" | "bad" | "agent";
 const TONES: Record<Tone, string> = {
   neutral: "bg-canvas text-muted ring-line",
   good: "bg-settled-soft text-settled ring-settled/20",
-  wait: "bg-brass-soft text-[#84560a] ring-brass/25",
+  wait: "bg-brass-soft text-brass-ink ring-brass/25",
   bad: "bg-danger-soft text-danger ring-danger/20",
   agent: "bg-agent-soft text-agent ring-agent/20",
 };
 export const Badge = ({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={cx("inline-flex items-center whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ring-1 ring-inset", TONES[tone])}>
+  <span className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", TONES[tone])}>
     {children}
   </span>
 );
@@ -164,7 +170,7 @@ export const Fact = ({ label, children }: { label: string; children: ReactNode }
 );
 
 export const Notice = ({ tone = "wait", children }: { tone?: "wait" | "busy" | "bad" | "good"; children: ReactNode }) => (
-  <div role={tone === "bad" ? "alert" : "status"} className={cx("flex gap-2.5 rounded-md px-3.5 py-3 text-sm ring-1 ring-inset", TONES[tone === "busy" ? "wait" : tone])}>
+  <div role={tone === "bad" ? "alert" : "status"} className={cx("flex gap-2.5 rounded-xl px-3.5 py-3 text-sm ring-1 ring-inset", TONES[tone === "busy" ? "wait" : tone])}>
     {tone === "good" ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> : tone === "busy" ? <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden /> : <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />}
     <div className="min-w-0 break-words">{children}</div>
   </div>
@@ -182,7 +188,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 /** 16px on touch layouts: iOS zooms the page into any smaller field. */
 export const inputClass =
-  "block w-full min-h-11 rounded-md border border-line bg-surface px-3 py-2 text-base lg:min-h-10 lg:text-[15px] placeholder:text-muted/70 focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy";
+  "block w-full min-h-11 rounded-xl border border-line bg-surface px-3.5 py-2 text-base lg:min-h-10 lg:text-[15px] placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink";
 
 export function Modal({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -191,7 +197,7 @@ export function Modal({ title, open, onClose, children }: { title: string; open:
     else ref.current?.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-0 text-ink backdrop:bg-navy/40">
+    <dialog ref={ref} onClose={onClose} className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/50">
       {open && (
         <div className="p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
@@ -205,7 +211,7 @@ export function Modal({ title, open, onClose, children }: { title: string; open:
   );
 }
 
-export function Bar({ value, max, tone = "bg-navy", label }: { value: bigint; max: bigint; tone?: string; label: string }) {
+export function Bar({ value, max, tone = "bg-fill", label }: { value: bigint; max: bigint; tone?: string; label: string }) {
   const pct = max > 0n ? Math.min(100, Number((value * 1000n) / max) / 10) : 0;
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-line/70">

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, type AppConfig } from "../api.ts";
+import { api, type AppConfig, loadSession } from "../api.ts";
+import { StartGuide } from "../guide.tsx";
+import { ThemeChoice } from "../theme.tsx";
 import { Card, Fact, Heading, Notice, Page, Ref } from "../ui.tsx";
 
 export function SettingsPage() {
@@ -8,6 +10,16 @@ export function SettingsPage() {
   return (
     <Page title="Settings">
       <div className="grid gap-5 lg:grid-cols-2">
+        {loadSession()!.account.kind === "demo" && (
+          <Card className="lg:col-span-2">
+            <Heading action={<StartGuide variant="secondary" />}>Guided demo</Heading>
+            <p className="text-sm text-muted">Shows you the next step of one full purchase, from agreement to payment. You sign each step yourself, with Testnet money.</p>
+          </Card>
+        )}
+        <Card className="lg:col-span-2">
+          <Heading>Appearance</Heading>
+          <ThemeChoice />
+        </Card>
         <Card className="lg:col-span-2">
           <Heading>Stellar Trust AI</Heading>
           {c && (c.ai.configured ? <Notice tone="good">Connected, using {c.ai.model}.</Notice> : <Notice>Not set up. Add ANTHROPIC_API_KEY to the server's .env file and restart. Payments and escrow work without it.</Notice>)}

@@ -9,7 +9,7 @@ export function EvidencePage() {
   return (
     <Page title="Evidence" lead="Documents from sellers and reports bought by agents, each linked to a milestone. They support a decision; they do not prove delivery.">
       {ev.error && <Notice tone="bad">{ev.error.message}</Notice>}
-      {ev.data && !ev.data.length && <Empty title="No evidence yet">Sellers add documents on the agreement page once it is funded.</Empty>}
+      {ev.data && !ev.data.length && <Empty picture={2} title="No evidence yet">Sellers add documents on the agreement page once it is funded.</Empty>}
       {!!ev.data?.length && (
         <Card className="p-0">
           <ul className="divide-y divide-line">

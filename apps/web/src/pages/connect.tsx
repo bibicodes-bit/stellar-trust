@@ -1,7 +1,11 @@
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Wordmark } from "../app.tsx";
-import { Button, Notice } from "../ui.tsx";
+import { DotField, DotPicture } from "../dots.tsx";
+import { ThemeToggle } from "../theme.tsx";
+import { Button, cx, Notice, Stop } from "../ui.tsx";
 import { type Account, connectExtension, setUpDemo } from "../wallet.ts";
+import { STEPS } from "./overview.tsx";
 
 export const DISCLAIMER = "Independent project on Stellar Testnet. Not affiliated with the Stellar Development Foundation.";
 
@@ -13,62 +17,85 @@ export function ConnectPage({ onConnect }: { onConnect: (a: Account) => Promise<
     setError("");
     try {
       await onConnect(kind === "demo" ? { kind, role: "Buyer", address: (await setUpDemo()).Buyer } : await connectExtension());
+      scrollTo(0, 0);
     } catch (e) {
       setError((e as Error).message);
       setBusy(null);
     }
   }
   const demo = busy === "demo" ? "Creating three Testnet accounts" : "Use demo accounts";
+  const pill = "min-h-13 px-7 text-base font-semibold max-sm:w-full";
   return (
-    <>
-      <main className="flex min-h-dvh flex-col bg-navy text-white lg:hidden">
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-[calc(1.25rem+env(safe-area-inset-top))]">
-          <Wordmark light />
-          <div className="flex flex-1 flex-col justify-center py-7">
-            <h1 className="text-[2.125rem] font-semibold leading-[1.08] tracking-[-0.03em] max-[370px]:text-[1.75rem]"><span className="block">Let AI agents spend.</span> <span className="block">Keep control of the money.</span></h1>
-            <p className="mt-4 text-base leading-relaxed text-white/75">Agents get a budget they can’t exceed. Suppliers get paid when you approve.</p>
-            <PhoneDiagram />
+    <main className="bg-surface">
+      <section className="relative flex min-h-dvh flex-col overflow-hidden">
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-[calc(1.25rem+env(safe-area-inset-top))]">
+          <Wordmark />
+          <div className="flex items-center gap-2">
+            <a href="#how" className="grid min-h-11 place-items-center text-sm font-medium underline-offset-4 hover:underline">How it works</a>
+            <ThemeToggle className="-mr-3 grid size-11 place-items-center rounded-full hover:bg-canvas" />
           </div>
+        </header>
+        <div className="relative z-[1] mx-auto w-full max-w-6xl px-6 pt-[clamp(1.5rem,7vh,5rem)] text-center">
+          <h1 className="text-[clamp(2.125rem,min(6.4vw,11.5vh),5.25rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
+            <span className="block">Let AI agents spend<Stop /></span> <span className="block">Keep control of the money<Stop /></span>
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-base text-muted sm:text-lg short:mt-4">Agents get a budget they can’t exceed. Suppliers get paid when you approve the evidence.</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3 short:mt-5">
+            <Button className={pill} busy={busy === "demo"} disabled={!!busy} onClick={() => go("demo")}>{demo}</Button>
+            <Button variant="secondary" className={pill} busy={busy === "extension"} disabled={!!busy} onClick={() => go("extension")}>Connect a wallet</Button>
+          </div>
+          {error && <div className="mx-auto mt-4 max-w-md text-left"><Notice tone="bad">{error}</Notice></div>}
+          <p className="mx-auto mt-4 max-w-xl text-sm text-muted">Runs on Stellar Testnet, so no real money. Demo accounts let you play buyer, supplier and arbiter. Wallets: Varial, formerly Freighter.</p>
         </div>
-        <div className="sticky bottom-0 border-t border-white/12 bg-navy">
-          <div className="mx-auto grid w-full max-w-md gap-3 px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-5 [@media(orientation:landscape)_and_(max-height:600px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:600px)]:py-3">
-            {error && <div className="col-span-full"><Notice tone="bad">{error}</Notice></div>}
-            <Button variant="light" className="min-h-13 w-full text-base font-semibold" busy={busy === "demo"} disabled={!!busy} onClick={() => go("demo")}>{demo}</Button>
-            <Button variant="outline-light" className="min-h-13 w-full text-base" busy={busy === "extension"} disabled={!!busy} onClick={() => go("extension")}>Connect a wallet</Button>
-            <p className="col-span-full text-center text-[13px] text-white/65">Runs on Stellar Testnet. No real money.</p>
-          </div>
+        <DotField className="mt-2 min-h-32 w-full flex-1 basis-0" />
+      </section>
+
+      <section id="how" className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <h2 className={TITLE}>How a payment works<Stop /></h2>
+        <Steps />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pb-16 sm:pb-24">
+        <h2 className={TITLE}>Two ways to pay<Stop /> <span className="block text-muted">Both under your control<Stop /></span></h2>
+        <div className="mt-8 rounded-2xl bg-navy px-5 pb-8 pt-2 sm:mt-10 sm:px-10 sm:py-10">
+          <div className="mx-auto max-w-sm sm:hidden"><PhoneDiagram /></div>
+          <div className="mx-auto hidden max-w-3xl sm:block"><Diagram /></div>
         </div>
-        <p className="mx-auto max-w-md px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center text-xs text-white/55">{DISCLAIMER}</p>
-      </main>
-      <main className="hidden min-h-dvh grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid">
-        <section className="flex flex-col justify-between gap-12 bg-navy px-12 py-12 text-white">
+      </section>
+
+      <footer className="bg-navy text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8">
           <Wordmark light />
-          <div className="max-w-xl">
-            <h1 className="text-5xl font-semibold leading-[1.08] tracking-tight">Let AI agents spend. Keep control of the money.</h1>
-            <p className="mt-5 max-w-lg text-lg text-white/75">
-              Stellar Trust gives each agent a budget it cannot exceed, and holds supplier payments in escrow until you approve the evidence.
-            </p>
-            <Diagram />
-          </div>
-          <p className="text-sm text-white/55">{DISCLAIMER}</p>
-        </section>
-        <section className="flex items-center px-12 py-12">
-          <div className="mx-auto w-full max-w-sm">
-            <h2 className="text-2xl font-semibold tracking-tight">Open the app</h2>
-            <p className="mt-2 text-[15px] text-muted">Everything runs on Testnet, so no real money is involved.</p>
-            <div className="mt-7 space-y-3">
-              <Button className="w-full min-h-12" busy={busy === "demo"} disabled={!!busy} onClick={() => go("demo")}>{demo}</Button>
-              <p className="text-sm text-muted">Creates a buyer, a supplier and an arbiter in this browser, so you can play every side.</p>
-              <Button variant="secondary" className="mt-3 w-full min-h-12" busy={busy === "extension"} disabled={!!busy} onClick={() => go("extension")}>
-                Connect a wallet
-              </Button>
-              <p className="text-sm text-muted">Works with Varial, formerly Freighter, set to Testnet.</p>
-              {error && <Notice tone="bad">{error}</Notice>}
-            </div>
-          </div>
-        </section>
-      </main>
-    </>
+          <p className="max-w-lg text-sm text-white/65">{DISCLAIMER}</p>
+        </div>
+      </footer>
+    </main>
+  );
+}
+
+const TITLE = "text-[clamp(1.875rem,4.6vw,3.5rem)] font-semibold leading-[1.05] tracking-[-0.04em]";
+
+/** Numbered steps beside a dot-matrix picture of the open one. */
+function Steps() {
+  const [open, setOpen] = useState(0);
+  return (
+    <div className="mt-8 grid gap-6 sm:mt-10 lg:grid-cols-2 lg:gap-12">
+      <div className="rounded-2xl bg-navy p-6 lg:order-2 lg:p-8"><DotPicture index={open} className="block h-44 w-full sm:h-64 lg:h-full lg:min-h-80" /></div>
+      <ol className="border-t border-line">
+        {STEPS.map(([title, text], i) => (
+          <li key={title} className="border-b border-line">
+            <h3>
+              <button type="button" aria-expanded={open === i} aria-controls={`step-${i}`} onClick={() => setOpen(i)} className={cx("flex min-h-16 w-full items-center gap-5 text-left text-xl font-medium tracking-tight sm:text-2xl", open === i ? "text-ink" : "text-muted hover:text-ink")}>
+                <span className={cx("w-6 shrink-0 text-xs tabular-nums", open === i && "text-brass")}>0{i + 1}</span>
+                <span className="flex-1">{title}</span>
+                <ArrowRight className={cx("size-5 shrink-0 transition-transform", open === i && "rotate-90 text-brass")} aria-hidden />
+              </button>
+            </h3>
+            <p id={`step-${i}`} hidden={open !== i} className="pb-5 pl-11 pr-4 text-[15px] leading-relaxed text-muted">{text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -76,7 +103,7 @@ const DIAGRAM_LABEL = "You fund an agent vault, which pays services through x402
 
 /** Drawn at phone size, so its text stays readable instead of being scaled down. */
 const PhoneDiagram = () => (
-  <svg viewBox="0 0 327 160" className="mt-8 w-full [@media(max-height:600px)]:hidden" role="img" aria-label={DIAGRAM_LABEL}>
+  <svg viewBox="0 0 327 160" className="mt-6 w-full" role="img" aria-label={DIAGRAM_LABEL}>
     <g fill="none" strokeWidth="1.5">
       <path d="M51 80C78 80 62 32 90 32M51 80c27 0 11 48 39 48" stroke="#fff" strokeOpacity=".45" />
       <path d="M224 32h27" stroke="#b9aaf5" /><path d="M224 128h27" stroke="#e0a63a" />
@@ -94,7 +121,7 @@ const PhoneDiagram = () => (
 
 /** The two payment paths, which is the one idea a visitor must leave with. */
 const Diagram = () => (
-  <svg viewBox="0 0 560 210" className="mt-10 w-full" role="img" aria-label={DIAGRAM_LABEL}>
+  <svg viewBox="0 0 560 210" className="w-full" role="img" aria-label={DIAGRAM_LABEL}>
     <g fill="none" strokeWidth="2">
       <path d="M96 105C150 105 140 45 200 45M96 105c54 0 44 60 104 60" stroke="#fff" strokeOpacity=".4" />
       <path d="M356 45h84" stroke="#b9aaf5" />

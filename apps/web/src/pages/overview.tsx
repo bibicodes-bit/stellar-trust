@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
+import { DotField } from "../dots.tsx";
 import { Footer } from "../footer.tsx";
+import { StartGuide } from "../guide.tsx";
 import { api, loadSession, type Agent, type Agreement, type Overview } from "../api.ts";
-import { Badge, Bar, ButtonLink, Card, cx, day, Empty, Heading, money, Notice, Page, Status } from "../ui.tsx";
+import { Badge, Bar, ButtonLink, Card, cx, day, Heading, money, Notice, Page, Status, Stop } from "../ui.tsx";
 
 const LIVE = ["pending", "submitted", "disputed"];
 const sum = (n: bigint[]) => n.reduce((a, b) => a + b, 0n);
@@ -22,7 +24,7 @@ export const OverviewPage = () => (
 );
 
 function Content() {
-  const me = loadSession()!.account.address;
+  const { address: me, kind } = loadSession()!.account;
   const { data, error } = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/overview") });
   if (error) return <Page title="Overview"><Notice tone="bad">{error.message}</Notice></Page>;
   if (!data) return <Page title="Overview"><p className="text-muted">Loading…</p></Page>;
@@ -33,16 +35,21 @@ function Content() {
   if (!data.agreements.length && !data.agents.length)
     return (
       <Page title="Overview">
-        <Empty title="Start with an agreement" action={<ButtonLink to="/agreements/new">Create an agreement</ButtonLink>}>
-          Set milestones with a supplier, fund the escrow, then authorize an agent to check their documents.
-        </Empty>
+        <section className="overflow-hidden rounded-2xl bg-navy text-white">
+          <div className="px-6 pt-7 sm:px-8 short:pt-5">
+            <h2 className="text-2xl font-semibold tracking-[-0.03em]">Start with an agreement<Stop /></h2>
+            <p className="mt-1.5 max-w-xl text-[15px] text-white/75">Set milestones with a supplier, fund the escrow, then authorize an agent to check their documents.</p>
+            <div className="mt-4 flex flex-wrap gap-2"><ButtonLink variant="light" to="/agreements/new">Create an agreement</ButtonLink>{kind === "demo" && <StartGuide variant="outline-light" />}</div>
+          </div>
+          <DotField onNavy className="mt-2 block h-20 w-full short:h-12" />
+        </section>
         <div className="mt-5">
           <Card>
             <Heading>How a payment works</Heading>
             <ol className="grid gap-x-8 gap-y-5 md:grid-cols-2">
               {STEPS.map(([title, text], i) => (
                 <li key={title} className="flex gap-4">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white tabular-nums">{i + 1}</span>
+                  <span aria-hidden className="mt-1 shrink-0 text-xs font-medium text-brass tabular-nums">0{i + 1}</span>
                   <div className="min-w-0"><h3 className="text-[15px] font-medium">{title}</h3><p className="mt-0.5 text-sm text-muted">{text}</p></div>
                 </li>
               ))}
@@ -54,14 +61,15 @@ function Content() {
   return (
     <Page title="Overview" action={<ButtonLink to="/agreements/new">New agreement</ButtonLink>}>
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="border-navy bg-navy text-white lg:col-span-1">
+        <Card className="flex flex-col overflow-hidden border-navy bg-navy text-white lg:col-span-1">
           <p className="text-sm text-white/70">Held in escrow</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{byAsset(funded, held)}</p>
+          <p className="mt-1 text-4xl font-semibold tracking-[-0.035em] tabular-nums">{byAsset(funded, held)}</p>
           <p className="mt-4 text-sm text-white/70">{funded.length} active {funded.length === 1 ? "agreement" : "agreements"}</p>
           <dl className="mt-5 space-y-2 border-t border-white/15 pt-4 text-sm">
             <div className="flex justify-between gap-4"><dt className="text-white/70">Agent budgets</dt><dd className="tabular-nums">{byAsset(agents, (a) => BigInt(a.budget))}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-white/70">Spent by agents</dt><dd className="tabular-nums">{byAsset(agents, (a) => BigInt(a.spent))}</dd></div>
           </dl>
+          <DotField onNavy className="-mx-5 -mb-5 mt-auto block h-16 w-[calc(100%+2.5rem)] pt-3" />
         </Card>
         <Card className="lg:col-span-2">
           <Heading>Needs your attention</Heading>
@@ -86,7 +94,7 @@ function Content() {
   );
 }
 
-const STEPS = [
+export const STEPS = [
   ["Agree on milestones", "Set an amount, a condition and a deadline for each part of the order."],
   ["Fund the escrow", "The contract holds the money. The supplier cannot take it without your approval or a dispute ruling, and Stellar Trust cannot take it at all."],
   ["Check the evidence", "The supplier adds documents. An agent can buy a verification report within the budget you set."],
@@ -95,7 +103,7 @@ const STEPS = [
 
 const SPLIT = [
   { label: "Paid to suppliers", tone: "bg-settled", has: ["released"] },
-  { label: "Still held", tone: "bg-navy", has: LIVE },
+  { label: "Still held", tone: "bg-fill", has: LIVE },
   { label: "Refunded to buyers", tone: "bg-muted", has: ["refunded"] },
   { label: "Settled by a dispute ruling", tone: "bg-brass", has: ["resolved"] },
 ];
