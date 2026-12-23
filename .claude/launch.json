@@ -1,0 +1,4 @@
+{
+  "version": "0.0.1",
+  "configurations": [{ "name": "stellar-trust", "runtimeExecutable": "node", "runtimeArgs": ["scripts/start.mjs"], "port": 4020 }]
+}

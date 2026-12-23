@@ -1,0 +1,8 @@
+{
+  "name": "@stellar-trust/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": { "zod": "^4", "@stellar/stellar-sdk": "^17.5.0" }
+}

@@ -1,0 +1,124 @@
+{
+  "ranAt": "2026-12-23T20:45:35.586Z",
+  "escrowContractId": "CBL4ZIS7BQYZCYVXNM5YMFQDL3LE7YUQAZ7TL4NSKAAGFN6QTM5MVYU2",
+  "agreementNumber": 5,
+  "agentVault": "CBAQ2C4FSNFIME4J4K5OSD7B5OHN2WYSQSR2JA34DHJEFU6C5SEM7FXH",
+  "buyer": "GAQN4G6L5QAH7KRPAQI75WDQWCOJK5SFBIZBM63FA7KCRT7HLOMDAVPQ",
+  "supplier": "GDPBZ6J6EGGHZW3LCBNZVRCHL7IXQL2IR725EK42JQNK6RLHB46IEGNH",
+  "arbiter": "GAGX7CWQ2GMXQ6ZSGLHWCWWNFL24TBXPNDHPU545Y24DHLXKKVOJ4AXI",
+  "serviceUrl": "http://localhost:4021/api/verify-document",
+  "facilitator": "https://www.x402.org/facilitator",
+  "paymentRequirement": {
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "extra": {
+      "areFeesSponsored": true
+    },
+    "payTo": "GAXLIWKY3IFLHXNUUPGX3J2QXMZTZL7WSBET6AVQRFVHZ4GC7XKMSVOD",
+    "amount": "10000000",
+    "scheme": "exact",
+    "network": "stellar:testnet",
+    "maxTimeoutSeconds": 60
+  },
+  "settlement": {
+    "payer": "CBAQ2C4FSNFIME4J4K5OSD7B5OHN2WYSQSR2JA34DHJEFU6C5SEM7FXH",
+    "network": "stellar:testnet",
+    "success": true,
+    "transaction": "18f7b3dad610ff561589c9b0a28a23874584d3ceaeffc5fd722a8d29fb79c169"
+  },
+  "serviceResponse": {
+    "report": {
+      "id": "497143b0-a613-4d3e-b91c-e08cbd18e24d",
+      "service": "document-verification",
+      "summary": "All 5 checks passed.",
+      "verdict": "consistent",
+      "findings": [
+        {
+          "check": "Issuer named",
+          "detail": "Helios Solar Manufacturing",
+          "result": "pass"
+        },
+        {
+          "check": "Document reference",
+          "detail": "HS-2026-0417",
+          "result": "pass"
+        },
+        {
+          "check": "Issue date",
+          "detail": "2026-12-20",
+          "result": "pass"
+        },
+        {
+          "check": "Line arithmetic",
+          "detail": "10 x 70.00 = 700.00",
+          "result": "pass"
+        },
+        {
+          "check": "Container number",
+          "detail": "CSQU3054383 passes the ISO 6346 check digit",
+          "result": "pass"
+        }
+      ],
+      "issuedAt": "2026-12-23T20:45:01.330Z",
+      "limitations": "Checks internal consistency and standard check digits only. It does not confirm that the issuer exists, that goods were made or that anything was delivered.",
+      "documentSha256": "59e257cea504870163f48cda8073e15c34a6438643ec69afaebd7ffc31f2c0da"
+    },
+    "signer": "GDHTGVCZLGDFBN3HIO35M2Y4M3S4L4ER3MMSYROW6QIWKJVPUOYH2RBQ",
+    "signature": "M0BZk3vsFatw0XCrgJiZiJCptt8LAR1Xp4fom7TJVOQ6rFYyht5QRO1OmTthoJULsd5gf/jPAWaah8ispHB1AQ=="
+  },
+  "steps": [
+    {
+      "step": "Buyer, supplier and arbiter signed in"
+    },
+    {
+      "step": "Agreement created",
+      "hash": "00276b805cb4eb5565609a13a1fa101cf44f732de6f09547b6d0d17296e9187a"
+    },
+    {
+      "step": "Escrow funded with 2,000 XLM",
+      "hash": "cfb4ce451a10ea9112a68b8e09ecd9b20822b49780dbfe18a17c092aaeee1a9b"
+    },
+    {
+      "step": "Agent vault deployed with a 20 XLM budget",
+      "hash": "5196296531481515f0074b6f1bf2a42ba72063d2d3c938328afb1e5b51df639c"
+    },
+    {
+      "step": "Supplier submitted evidence for milestone 2",
+      "hash": "d01fab9c2c0e6b23331eb616cb9913c2e486828b67dcc323cb937a502cd33ba4"
+    },
+    {
+      "step": "Agent paid the verification service through x402",
+      "hash": "18f7b3dad610ff561589c9b0a28a23874584d3ceaeffc5fd722a8d29fb79c169",
+      "result": "1 XLM, verdict consistent"
+    },
+    {
+      "step": "Duplicate purchase refused by policy",
+      "result": "not_duplicate"
+    },
+    {
+      "step": "With all server checks skipped, the vault contract refused an over-limit payment",
+      "result": "vault error #8, OverPaymentLimit"
+    },
+    {
+      "step": "Buyer approved milestone 2 and escrow released 700 XLM",
+      "hash": "f364522db1032b6449473272b295caa4ef39842f89916200f976c20658900552"
+    },
+    {
+      "step": "Second release of the same milestone refused"
+    },
+    {
+      "step": "Buyer disputed milestone 3",
+      "hash": "fc017a9a700e3127e1b70e75248e162a660c8528a5dc02305e62207bef122550"
+    },
+    {
+      "step": "Arbiter split milestone 3: 300 to the supplier, 500 to the buyer",
+      "hash": "b458a61cf6e1ca16d8cdfd4a6028310a59280c1e5fb808cc58d2bf7934d0a7eb"
+    },
+    {
+      "step": "Supplier refunded milestone 1",
+      "hash": "2e251b44148c761d7ae25678133bf20bddd94a217b077fe2b1182a8c1fd7429f"
+    },
+    {
+      "step": "Agreement closed with every milestone settled"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "network": "stellar:testnet",
+  "deployedAt": "2026-12-23T20:39:10.462Z",
+  "escrowContractId": "CBL4ZIS7BQYZCYVXNM5YMFQDL3LE7YUQAZ7TL4NSKAAGFN6QTM5MVYU2",
+  "escrowWasmHash": "10a026c3a7cac9ba324db64075ed9e3963fcf087e2afdc116c4a3eefb09d2cb8",
+  "vaultWasmHash": "71ec9244692b0fe6c65ff1134f2ca67246bea125bf6d2671f241d8c6c45cb225",
+  "servicePayTo": "GAXLIWKY3IFLHXNUUPGX3J2QXMZTZL7WSBET6AVQRFVHZ4GC7XKMSVOD",
+  "deployer": "GAFFVPTPNGAGQEXBCBWWUAWZI6CUQFCTL4GG7MGM76TXGWSKYCVL6DYD",
+  "transactions": {
+    "escrowUpload": "45cdbea69edbeb8cc9ea7bbf9af382ec72b9c412ff17786e2af3a780f1197be3",
+    "vaultUpload": "95dbc3ece1af8338c7987ecabdd3fbd132bc90ad25108ffd7d755c6dcb54ba6b",
+    "escrowDeploy": "70fa3df3925d506cbec65c846535bce95f7ce69b29f2b22464f0b282b28df0c4",
+    "serviceTrustline": "530601272ce1e08d21093a59563f0242113ee2fc13ccb0afc7a5bad2226e7ba5"
+  }
+}

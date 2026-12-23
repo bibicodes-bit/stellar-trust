@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
+
+@theme {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-line: #dfe3ea;
+  --color-ink: #10213d;
+  --color-muted: #56637a;
+  --color-navy: #10213d;
+  --color-brass: #b97a12;
+  --color-brass-soft: #fcf3e0;
+  --color-settled: #0c6b50;
+  --color-settled-soft: #e4f3ed;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbeae8;
+  --color-agent: #5a45b0;
+  --color-agent-soft: #eeebfa;
+}
+
+@layer base {
+  body { @apply bg-canvas text-ink font-sans antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, [role="button"], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}

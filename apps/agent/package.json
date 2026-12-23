@@ -1,0 +1,8 @@
+{
+  "name": "@stellar-trust/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": { "@stellar-trust/shared": "*", "@stellar/stellar-sdk": "^17.5.0", "@x402/core": "^2.35.0", "@x402/stellar": "^2.35.0" }
+}

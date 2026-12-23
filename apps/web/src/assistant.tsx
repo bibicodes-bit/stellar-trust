@@ -1,0 +1,62 @@
+import type { AgreementDraft } from "@stellar-trust/shared";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Send, X } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { api, type AppConfig } from "./api.ts";
+import { Button, cx, inputClass, Notice, useRefresh } from "./ui.tsx";
+
+interface Message { role: "user" | "assistant"; content: string; draft?: AgreementDraft; actions?: string[] }
+const IDEAS = ["Draft a supplier agreement worth 2,000 XLM: 500 when the order is confirmed, 700 after production, 800 after delivery.", "What is waiting on me?", "How much can my agents still spend?"];
+
+export function Assistant({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const nav = useNavigate();
+  const refresh = useRefresh();
+  const cfg = useQuery({ queryKey: ["config"], queryFn: () => api<AppConfig>("/config"), staleTime: Infinity });
+  const [log, setLog] = useState<Message[]>([]);
+  const [text, setText] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const m = useMutation({
+    mutationFn: (messages: Message[]) => api<{ reply: string; draft?: AgreementDraft; actions: string[] }>("/ai/chat", { messages: messages.slice(-21).map(({ role, content }) => ({ role, content })) }),
+    onSuccess: (r) => {
+      setLog((l) => [...l, { role: "assistant", content: r.reply || "Done.", draft: r.draft, actions: r.actions }]);
+      if (r.actions.length) void refresh();
+    },
+  });
+  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [log, m.isPending, open]);
+  function ask(content: string) {
+    if (!content.trim() || m.isPending) return;
+    // After a failure the last message is still yours, so it is replaced.
+    const next: Message[] = [...(log.at(-1)?.role === "user" ? log.slice(0, -1) : log), { role: "user", content }];
+    setLog(next);
+    setText("");
+    m.mutate(next);
+  }
+  if (!open) return null;
+  return (
+    <aside aria-label="Stellar Trust AI" className="fixed inset-y-0 right-0 z-20 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-2xl">
+      <header className="flex items-center justify-between border-b border-line px-5 py-4">
+        <div><h2 className="font-semibold">Stellar Trust AI</h2><p className="text-xs text-muted">Can draft, read and ask. Only you can approve or sign.</p></div>
+        <button type="button" aria-label="Close" onClick={onClose} className="rounded p-2 text-muted hover:text-ink"><X className="size-5" /></button>
+      </header>
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 text-[15px]" aria-live="polite">
+        {cfg.data && !cfg.data.ai.configured && <Notice>The assistant needs an Anthropic API key. Add ANTHROPIC_API_KEY to the server's .env file and restart. Everything else works without it.</Notice>}
+        {!log.length && cfg.data?.ai.configured && IDEAS.map((i) => <button key={i} type="button" onClick={() => ask(i)} className="block w-full rounded-md border border-line p-3 text-left text-sm hover:bg-canvas">{i}</button>)}
+        {log.map((x, i) => (
+          <div key={i} className={cx("whitespace-pre-wrap break-words", x.role === "user" && "ml-8 rounded-lg bg-canvas px-4 py-2.5")}>
+            {x.content}
+            {!!x.actions?.length && <p className="mt-2 text-xs text-muted">{x.actions.join(". ")}.</p>}
+            {x.draft && <Button variant="secondary" className="mt-3" onClick={() => { onClose(); nav("/agreements/new", { state: { draft: x.draft } }); }}>Review draft</Button>}
+          </div>
+        ))}
+        {m.isPending && <p className="text-muted">Working…</p>}
+        {m.error && <Notice tone="bad">{m.error.message}</Notice>}
+        <div ref={end} />
+      </div>
+      <form className="flex gap-2 border-t border-line p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }}>
+        <input aria-label="Message" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about an agreement or agent" disabled={!cfg.data?.ai.configured} />
+        <Button type="submit" aria-label="Send" disabled={!text.trim() || m.isPending}><Send className="size-4" /></Button>
+      </form>
+    </aside>
+  );
+}
