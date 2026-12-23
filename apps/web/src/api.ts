@@ -127,7 +127,13 @@ export interface Analysis {
     recommendation: "ready_for_review" | "ask_for_more" | "do_not_approve_yet";
   };
 }
+export interface Profile {
+  name: string;
+  business: string;
+}
 export interface AgreementDetail extends Agreement {
+  /** By address. Set by each person, not verified. */
+  profiles: Record<string, Profile>;
   evidence: Evidence[];
   transactions: Tx[];
   analyses: Analysis[];

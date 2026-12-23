@@ -10,6 +10,7 @@ import { aiConfigured, analyzeEvidence, chat, draftAgreement } from "./ai.ts";
 import { createChallenge, createSession, sessionAddress } from "./auth.ts";
 import type { Ctx } from "./context.ts";
 import { HttpError } from "./errors.ts";
+import { getProfile, profileSchema, profilesOf, saveProfile } from "./profiles.ts";
 import { agents, auditEvents, evidence, paymentRequests, receipts, transactions } from "./schema.ts";
 import { prepareAgentTx, prepareAgreementTx, submitTx } from "./transactions.ts";
 
@@ -63,12 +64,22 @@ export function createApp(c: Ctx) {
     await next();
   });
 
+  app.get("/profile", async (x) => x.json(await getProfile(c.db, x.get("address"))));
+  app.post("/profile", async (x) => {
+    await saveProfile(c.db, x.get("address"), await body(x, profileSchema));
+    return x.json(await getProfile(c.db, x.get("address")));
+  });
+
   app.get("/agreements", async (x) => x.json(await listAgreements(c, x.get("address"))));
   app.post("/agreements", async (x) => {
     const input = await body(x, agreementInputSchema);
     return x.json({ id: await createAgreement(c, x.get("address"), input) }, 201);
   });
-  app.get("/agreements/:id", async (x) => x.json(await agreementDetail(c, x.get("address"), x.req.param("id"))));
+  app.get("/agreements/:id", async (x) => {
+    // agreementDetail refuses anyone who is not a party.
+    const a = await agreementDetail(c, x.get("address"), x.req.param("id"));
+    return x.json({ ...a, profiles: await profilesOf(c.db, [a.buyer, a.seller, a.arbiter]) });
+  });
   app.post("/agreements/:id/sync", async (x) => {
     const a = await getAgreement(c, x.get("address"), x.req.param("id"));
     await syncAgreement(c, a.id);

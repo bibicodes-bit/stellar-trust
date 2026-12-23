@@ -1,6 +1,6 @@
 import { accountUrl, contractUrl, fromUnits, txUrl } from "@stellar-trust/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, LoaderCircle, TriangleAlert, X } from "lucide-react";
+import { Check, Copy, ExternalLink, LoaderCircle, TriangleAlert, UserRound, X } from "lucide-react";
 import { Link } from "react-router";
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api, loadSession, type Purchase, type Tx } from "./api.ts";
@@ -148,6 +148,13 @@ export function CopyButton({ value }: { value: string }) {
     </button>
   );
 }
+
+/** Initials, or a person icon until there is a name. */
+export const Avatar = ({ name, className = "" }: { name?: string; className?: string }) => {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  const initials = [words[0], words.length > 1 ? words.at(-1) : ""].map((w) => (w ? [...w][0] : "")).join("").toUpperCase();
+  return <span aria-hidden className={cx("grid shrink-0 place-items-center rounded-full bg-brass-soft font-semibold text-ink ring-1 ring-inset ring-brass/40", className)}>{initials || <UserRound className="size-1/2" />}</span>;
+};
 
 export const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="min-w-0">

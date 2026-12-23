@@ -74,6 +74,29 @@ describe("sign-in", () => {
   it("requires a session", async () => expect((await http(null, "/agreements")).status).toBe(401));
 });
 
+describe("profile", () => {
+  const me = { name: "Ada Obi", business: "Obi Solar" };
+  it("saves only the signed-in person's own profile", async () => {
+    expect((await http(null, "/profile")).status).toBe(401);
+    expect((await http(seller, "/profile")).body).toMatchObject({ name: "", business: "" });
+    expect((await http(seller, "/profile", { ...me, address: buyer.publicKey() })).body).toMatchObject(me);
+    expect((await http(seller, "/profile")).body).toMatchObject(me);
+    expect((await http(buyer, "/profile")).body.name).toBe("");
+    expect((await http(seller, "/profile", { ...me, business: "" })).body.business).toBe("");
+    await http(seller, "/profile", me);
+  });
+  it("rejects long names and hidden characters", async () => {
+    expect((await http(seller, "/profile", { ...me, name: "a".repeat(61) })).status).toBe(400);
+    expect((await http(seller, "/profile", { ...me, name: "Ada\u202eibO" })).status).toBe(400);
+    expect((await http(seller, "/profile", { ...me, name: "Ada\nObi" })).status).toBe(400);
+  });
+  it("shows profiles only to people in the same agreement", async () => {
+    const { id } = (await http(buyer, "/agreements", input())).body;
+    expect((await http(buyer, `/agreements/${id}`)).body.profiles).toEqual({ [seller.publicKey()]: me });
+    expect((await http(stranger, `/agreements/${id}`)).body.profiles).toBeUndefined();
+  });
+});
+
 describe("agreements", () => {
   it("rejects totals that do not match and buyers who are also the seller", async () => {
     expect((await http(buyer, "/agreements", { ...input(), total: "800" })).body.error).toContain("add up to 700");

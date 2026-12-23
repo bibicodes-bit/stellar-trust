@@ -11,6 +11,14 @@ export const users = pgTable("users", {
   lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
 });
 
+/** What a person says about themselves. Nothing here is verified. */
+export const profiles = pgTable("profiles", {
+  address: text("address").primaryKey(),
+  name: text("name").notNull().default(""),
+  business: text("business").notNull().default(""),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 export const authChallenges = pgTable("auth_challenges", {
   id: text("id").primaryKey(),
   address: text("address").notNull(),

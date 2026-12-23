@@ -119,7 +119,8 @@ export function AgreementPage() {
   if (error) return <Page title="Agreement"><Notice tone="bad">{error.message}</Notice></Page>;
   if (!a) return <Page title="Agreement"><p className="text-muted">Loading…</p></Page>;
   const buyer = a.buyer === me;
-  const party = (label: string, who: string) => <Fact label={label}><Ref kind="account" id={who} />{who === me && " (you)"}</Fact>;
+  const says = (who: string) => [a.profiles[who]?.name, a.profiles[who]?.business].filter(Boolean).join(", ");
+  const party = (label: string, who: string) => <Fact label={label}><Ref kind="account" id={who} />{who === me && " (you)"}{says(who) && <span className="block font-normal text-muted">{says(who)}</span>}</Fact>;
   return (
     <Page title={a.title} lead={a.description} action={<Status value={a.status} />}>
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[5] lg:top-3 mb-5 empty:hidden"><TxNotice tx={tx} /></div>
@@ -142,6 +143,7 @@ export function AgreementPage() {
           <Fact label="Terms hash"><span title={a.termsHash}>{short(a.termsHash, 6)}</span></Fact>
           {a.chainId !== null && <Fact label="State"><button type="button" className="min-h-11 underline underline-offset-4 lg:min-h-0" onClick={() => sync.mutate()}>{sync.isPending ? "Refreshing…" : "Refresh from chain"}</button></Fact>}
         </dl>
+        {[a.buyer, a.seller, a.arbiter].some(says) && <p className="mt-4 text-xs text-muted">People choose their own names, and nobody checks them. Go by the address.</p>}
       </Card>
       <ol className="space-y-5">{a.milestones.map((m) => <li key={m.index}><MilestoneCard a={a} m={m} me={me} tx={tx} /></li>)}</ol>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

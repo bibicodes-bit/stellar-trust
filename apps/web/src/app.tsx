@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, Bot, ChevronDown, Ellipsis, FileCheck2, FileText, LayoutDashboard, type LucideIcon, MessageSquareText, ReceiptText, Settings as Cog } from "lucide-react";
+import { Activity, Bot, ChevronDown, Ellipsis, FileCheck2, FileText, LayoutDashboard, type LucideIcon, MessageSquareText, ReceiptText, Settings as Cog, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import { api, loadSession, saveSession, type Session } from "./api.ts";
@@ -11,8 +11,9 @@ import { ConnectPage } from "./pages/connect.tsx";
 import { EvidencePage } from "./pages/evidence.tsx";
 import { OverviewPage } from "./pages/overview.tsx";
 import { PaymentsPage } from "./pages/payments.tsx";
+import { ProfilePage, useProfile } from "./pages/profile.tsx";
 import { SettingsPage } from "./pages/settings.tsx";
-import { cx, short } from "./ui.tsx";
+import { Avatar, cx, short } from "./ui.tsx";
 import { type Account, DEMO_ROLES, demoAddresses, signMessage } from "./wallet.ts";
 
 const NAV: [string, string, LucideIcon][] = [
@@ -27,6 +28,8 @@ const NAV: [string, string, LucideIcon][] = [
 
 /** On phones the first four sit in the tab bar and the rest under More. */
 const TABS = 4;
+const PROFILE: (typeof NAV)[number] = ["/profile", "Profile", UserRound];
+const MORE = [PROFILE, ...NAV.slice(TABS)];
 
 export const Wordmark = ({ light }: { light?: boolean }) => (
   <span className="inline-flex items-center gap-2.5">
@@ -127,6 +130,7 @@ export function App() {
           <Route path="/payments" element={<PaymentsPage />} />
           <Route path="/evidence" element={<EvidencePage />} />
           <Route path="/activity" element={<ActivityPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -134,7 +138,7 @@ export function App() {
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {menu === "more" && (
           <div className="absolute inset-x-0 bottom-full border-t border-line bg-surface p-2 shadow-xl">
-            {NAV.slice(TABS).map(([to, label, Icon]) => (
+            {MORE.map(([to, label, Icon]) => (
               <NavLink key={to} to={to} className={({ isActive }) => cx("flex min-h-12 items-center gap-3 rounded-md px-3 text-[15px]", isActive && "bg-canvas font-medium")}>
                 <Icon className="size-5" aria-hidden />{label}
               </NavLink>
@@ -145,7 +149,7 @@ export function App() {
           {NAV.slice(0, TABS).map(([to, label, Icon]) => (
             <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => tab(isActive)}><Icon className="size-5" aria-hidden />{label}</NavLink>
           ))}
-          <button type="button" aria-expanded={menu === "more"} onClick={() => setMenu(menu === "more" ? null : "more")} className={tab(NAV.slice(TABS).some(([to]) => to === pathname))}>
+          <button type="button" aria-expanded={menu === "more"} onClick={() => setMenu(menu === "more" ? null : "more")} className={tab(MORE.some(([to]) => to === pathname))}>
             <Ellipsis className="size-5" aria-hidden />More
           </button>
         </div>
@@ -162,6 +166,7 @@ function AccountPanel({ session, onSwitch }: { session: Session; onSwitch: (a: A
   const { account } = session;
   const demo = account.kind === "demo" ? demoAddresses() : null;
   const [error, setError] = useState("");
+  const { data: profile } = useProfile();
   return (
     <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-4 py-3 text-sm lg:block lg:space-y-3 lg:px-5 lg:py-5">
       {demo ? (
@@ -183,14 +188,17 @@ function AccountPanel({ session, onSwitch }: { session: Session; onSwitch: (a: A
           {error && <p role="alert" className="mt-1 text-xs text-[#ffb4ad]">{error}</p>}
         </div>
       ) : (
-        <p className="flex-1 text-white/80">Wallet connected</p>
+        <p className="w-full text-white/80">Wallet connected</p>
       )}
-      <p className="flex w-full items-center justify-between gap-3 text-xs text-white/60">
-        <span title={account.address}>{short(account.address)} on Testnet</span>
+      <div className="flex w-full items-center justify-between gap-3 text-xs text-white/60">
+        <NavLink to="/profile" title={account.address} className={({ isActive }) => cx("-ml-1 flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md p-1 text-white hover:bg-white/8 lg:min-h-0", isActive && "bg-white/14")}>
+          <Avatar name={profile?.name} className="size-8 text-xs" />
+          <span className="min-w-0"><span className="block truncate text-sm font-medium">{profile?.name || "Profile"}</span><span className="block truncate text-white/60">{short(account.address)}</span></span>
+        </NavLink>
         <button type="button" className="min-h-11 shrink-0 underline underline-offset-4 hover:text-white lg:min-h-0" onClick={() => { saveSession(null); window.dispatchEvent(new Event("signed-out")); }}>
           Sign out
         </button>
-      </p>
+      </div>
     </div>
   );
 }
