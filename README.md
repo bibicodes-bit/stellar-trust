@@ -1,5 +1,7 @@
 # Stellar Trust
 
+[![Tests](https://github.com/bibicodes-bit/stellar-trust/actions/workflows/tests.yml/badge.svg)](https://github.com/bibicodes-bit/stellar-trust/actions/workflows/tests.yml)
+
 **Let AI agents spend. Keep control of the money.**
 
 Stellar Trust is escrow for buying from suppliers you don't know yet. The supplier is paid only when
@@ -176,7 +178,8 @@ npm run e2e              # full journey on Testnet; needs `npm start` running
 The first `npm run test:contracts` compiles the Soroban SDK and can take 10 minutes or more. Later runs
 take seconds. You don't need it to run the app.
 
-`npm test` replaces the network with a stand-in. `npm run e2e` uses the real one.
+`npm test` replaces the network with a stand-in. `npm run e2e` uses the real one. GitHub runs the
+typecheck, `npm test`, the web build and the contract tests on every push to `main`.
 
 ## Demo
 
