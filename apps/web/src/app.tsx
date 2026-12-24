@@ -37,8 +37,8 @@ export const Wordmark = ({ light }: { light?: boolean }) => (
   <span className="inline-flex items-center gap-2.5">
     <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
       <rect width="32" height="32" rx="7" fill={light ? "#fff" : "var(--color-fill)"} />
-      <path d="M8 11h16M8 21h16" stroke={light ? "#10213d" : "var(--color-on-fill)"} strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M16 11v10" stroke="#e0a63a" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M23 9H11.6a2.8 2.8 0 0 0-.78 5.49M9 23h11.4a2.8 2.8 0 0 0 .78-5.49" fill="none" stroke={light ? "#10213d" : "var(--color-on-fill)"} strokeWidth="3" strokeLinecap="round" />
+      <path d="M10.82 14.49L21.18 17.51" stroke="#e0a63a" strokeWidth="3" strokeLinecap="round" />
     </svg>
     <span className="text-[17px] font-semibold tracking-tight">Stellar Trust</span>
   </span>

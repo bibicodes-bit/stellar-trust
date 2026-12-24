@@ -10,7 +10,7 @@ const PICTURES: ReactNode[] = [
   // Checked evidence
   <><circle cx="20.5" cy="13" r="9.5" /><path d="M27.5 20l7 7" strokeWidth="2.2" /><path d="M16.5 13l3 3 5.5-6.5" stroke={GOLD} /></>,
   // Payment released: a coin with our mark
-  <><circle cx="23" cy="15" r="12.5" /><path d="M16.5 10.5h13M16.5 19.5h13" /><path d="M23 13.2v3.6" stroke={GOLD} /></>,
+  <><circle cx="23" cy="15" r="12.5" /><g transform="translate(9.4 1.4) scale(.85)" strokeWidth="2"><path d="M23 9H11.6a2.8 2.8 0 0 0-.78 5.49M9 23h11.4a2.8 2.8 0 0 0 .78-5.49" /><path d="M10.82 14.49L21.18 17.51" stroke={GOLD} /></g></>,
 ];
 
 export const Picture = ({ index, className }: { index: number; className?: string }) => (
