@@ -3,27 +3,28 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Send, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { api, type AppConfig } from "./api.ts";
+import { AI_COMPANY, type AiProvider, api, type AppConfig } from "./api.ts";
 import { Button, cx, inputClass, Notice, useRefresh } from "./ui.tsx";
 
-interface Message { role: "user" | "assistant"; content: string; draft?: AgreementDraft; actions?: string[] }
+interface Message { role: "user" | "assistant"; content: string; draft?: AgreementDraft; actions?: string[]; by?: AiProvider }
 const IDEAS = ["Draft a supplier agreement worth 2,000 XLM: 500 when the order is confirmed, 700 after production, 800 after delivery.", "What is waiting on me?", "How much can my agents still spend?"];
 
 export function Assistant({ open, onClose }: { open: boolean; onClose: () => void }) {
   const nav = useNavigate();
   const refresh = useRefresh();
   const cfg = useQuery({ queryKey: ["config"], queryFn: () => api<AppConfig>("/config"), staleTime: Infinity });
+  const ai = cfg.data?.ai;
   const [log, setLog] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const m = useMutation({
-    mutationFn: (messages: Message[]) => api<{ reply: string; draft?: AgreementDraft; actions: string[] }>("/ai/chat", { messages: messages.slice(-21).map(({ role, content }) => ({ role, content })) }),
+    mutationFn: (messages: Message[]) => api<{ reply: string; draft?: AgreementDraft; actions: string[]; by: AiProvider }>("/ai/chat", { messages: messages.slice(-21).map(({ role, content }) => ({ role, content })) }),
     onSuccess: (r) => {
-      setLog((l) => [...l, { role: "assistant", content: r.reply || "Done.", draft: r.draft, actions: r.actions }]);
+      setLog((l) => [...l, { role: "assistant", content: r.reply || "Done.", draft: r.draft, actions: r.actions, by: r.by }]);
       if (r.actions.length) void refresh();
     },
   });
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [log, m.isPending, open]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [log, m.isPending, open]);
   function ask(content: string) {
     if (!content.trim() || m.isPending) return;
     // After a failure the last message is still yours, so it is replaced.
@@ -40,11 +41,12 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
         <button type="button" aria-label="Close" onClick={onClose} className="rounded p-2 text-muted hover:text-ink"><X className="size-5" /></button>
       </header>
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 text-[15px]" aria-live="polite">
-        {cfg.data && !cfg.data.ai.configured && <Notice>The assistant needs an Anthropic API key. Add ANTHROPIC_API_KEY to the server's .env file and restart. Everything else works without it.</Notice>}
-        {!log.length && cfg.data?.ai.configured && IDEAS.map((i) => <button key={i} type="button" onClick={() => ask(i)} className="block w-full rounded-md border border-line p-3 text-left text-sm hover:bg-canvas">{i}</button>)}
+        {ai && !log.length && <p className="text-sm text-muted">{ai.provider === "rules" ? "No AI is connected, so these are built-in answers from your own records." : `Your messages, and the records needed to answer them, go to ${AI_COMPANY[ai.provider]}. Don't enter anything confidential.`}</p>}
+        {!log.length && IDEAS.map((i) => <button key={i} type="button" onClick={() => ask(i)} className="block w-full rounded-md border border-line p-3 text-left text-sm hover:bg-canvas">{i}</button>)}
         {log.map((x, i) => (
           <div key={i} className={cx("whitespace-pre-wrap break-words", x.role === "user" && "ml-8 rounded-lg bg-canvas px-4 py-2.5")}>
             {x.content}
+            {x.by === "rules" && ai && ai.provider !== "rules" && <p className="mt-2 text-xs text-muted">Built-in answer. {AI_COMPANY[ai.provider]} is not available right now.</p>}
             {!!x.actions?.length && <p className="mt-2 text-xs text-muted">{x.actions.join(". ")}.</p>}
             {x.draft && <Button variant="secondary" className="mt-3" onClick={() => { onClose(); nav("/agreements/new", { state: { draft: x.draft } }); }}>Review draft</Button>}
           </div>
@@ -54,7 +56,7 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
         <div ref={end} />
       </div>
       <form className="flex gap-2 border-t border-line p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }}>
-        <input aria-label="Message" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about an agreement or agent" disabled={!cfg.data?.ai.configured} />
+        <input aria-label="Message" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about an agreement or agent" />
         <Button type="submit" aria-label="Send" disabled={!text.trim() || m.isPending}><Send className="size-4" /></Button>
       </form>
     </aside>

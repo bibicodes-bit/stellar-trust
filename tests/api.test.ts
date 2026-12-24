@@ -2,9 +2,9 @@ import { Account, hash, Keypair, Networks, Operation, TransactionBuilder } from 
 import { ASSETS, NETWORK, sha256Hex, toUnits } from "@stellar-trust/shared";
 import type { PurchaseOptions, PurchaseResult } from "@stellar-trust/agent";
 import { eq } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { runPurchase } from "../apps/api/src/agents.ts";
-import { aiConfigured, assistantTools } from "../apps/api/src/ai.ts";
+import { assistantTools } from "../apps/api/src/ai.ts";
 import { createApp } from "../apps/api/src/app.ts";
 import type { Chain } from "../apps/api/src/chain.ts";
 import { createContext, type Ctx } from "../apps/api/src/context.ts";
@@ -59,7 +59,7 @@ const input = () => ({
 beforeAll(async () => {
   const db = await openDb({});
   c = createContext(db, chain as unknown as Chain, {
-    port: 0, host: "", rpcUrl: "http://rpc.test", facilitatorUrl: "http://facilitator.test", escrowId: VAULT, vaultWasmHash: "00", agentSeed: "test", dataDir: "", webDist: "", aiModel: "m", services: [service],
+    port: 0, host: "", rpcUrl: "http://rpc.test", facilitatorUrl: "http://facilitator.test", escrowId: VAULT, vaultWasmHash: "00", agentSeed: "test", dataDir: "", webDist: "", ai: { provider: "rules", model: "" }, services: [service],
   });
   app = createApp(c);
   for (const k of [buyer, seller, arbiter, stranger]) tokens.set(k, (await login(k)).res.body.token);
@@ -321,7 +321,95 @@ describe("assistant", () => {
     const status = assistantTools(c, stranger.publicKey(), { reply: "", actions: [] }).find((t) => t.name === "get_agreement_status")!;
     await expect(status.run({ agreement_id: id } as never, {} as never)).rejects.toThrow("Agreement not found");
   });
-  it.skipIf(aiConfigured())("says so when no key is set up", async () => {
-    expect((await http(buyer, "/ai/chat", { messages: [{ role: "user", content: "hi" }] })).status).toBe(503);
+
+  const ask = (who: Keypair, content: string) => http(who, "/ai/chat", { messages: [{ role: "user", content }] });
+  /** Stands in for Google. Each reply is used once, in order. */
+  function google(...replies: (number | object[])[]) {
+    c.config.ai = { provider: "gemini", model: "gemini-test" };
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const f = vi.fn(async (_url: string, _init: RequestInit) => {
+      const r = replies.shift() ?? 500;
+      if (typeof r === "number") return new Response("{}", { status: r });
+      const status = r.some((x: any) => x.type === "function_call") ? "requires_action" : "completed";
+      return Response.json({ id: "i", status, steps: r });
+    });
+    vi.stubGlobal("fetch", f);
+    return { calls: f.mock.calls, sent: (n: number) => JSON.parse(f.mock.calls[n]![1].body as string) };
+  }
+  const says = (text: string) => [{ type: "model_output", content: [{ type: "text", text }] }];
+  const uses = (name: string, args: object) => [{ type: "thought", signature: "sig" }, { type: "function_call", id: "call1", name, arguments: args }];
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    c.config.ai = { provider: "rules", model: "" };
+  });
+  const funded = async () => {
+    const { id } = (await http(buyer, "/agreements", input())).body;
+    await c.db.update(agreements).set({ status: "funded" }).where(eq(agreements.id, id));
+    return id as string;
+  };
+
+  it("answers from the user's own records when there is no AI", async () => {
+    const id = await funded();
+    await http(seller, `/agreements/${id}/evidence`, { milestoneIndex: 0, title: "Certificate", content: "Production is done" });
+    const r = (await ask(seller, "What is waiting on me?")).body;
+    expect(r).toMatchObject({ by: "rules", actions: [] });
+    expect(r.reply).toContain("Solar, Production: submit your evidence");
+    expect((await ask(stranger, "Show my agreements")).body.reply).toContain("no agreements yet");
+    expect((await ask(buyer, "Approve the milestone")).body.reply).toContain("I can't do that");
+    const d = (await ask(buyer, "Draft an agreement worth 700 XLM: 700 after delivery")).body;
+    expect(d.draft).toMatchObject({ total: "700", asset: "XLM", milestones: [{ amount: "700" }] });
+  });
+  it("runs Gemini's tool calls and returns its steps unchanged", async () => {
+    const id = await funded();
+    const g = google(uses("get_agreement_status", { agreement_id: id }), says("It is funded."));
+    expect((await ask(buyer, "Status?")).body).toMatchObject({ reply: "It is funded.", by: "gemini" });
+    expect(g.sent(0)).toMatchObject({ model: "gemini-test", store: false });
+    expect(g.sent(0).tools).toHaveLength(9);
+    expect(g.calls[0]![1].body).not.toContain("test-key");
+    const [, thought, call, result] = g.sent(1).input;
+    expect([thought, call]).toEqual(uses("get_agreement_status", { agreement_id: id }));
+    expect(result).toMatchObject({ type: "function_result", call_id: "call1" });
+    expect(result.result[0].text).toContain('"status":"funded"');
+  });
+  it("gives Gemini no more access than the signed-in person, and no unlisted tool", async () => {
+    const id = await funded();
+    let g = google(uses("get_agreement_status", { agreement_id: id }), says("Not found."));
+    await ask(stranger, "Status?");
+    expect(g.sent(1).input.at(-1)).toMatchObject({ is_error: true, result: [{ text: "Agreement not found" }] });
+    g = google(uses("approve_milestone", { agreement_id: id }), says("I cannot."));
+    await ask(buyer, "Pay it");
+    expect(g.sent(1).input.at(-1)).toMatchObject({ is_error: true, result: [{ text: "There is no such tool" }] });
+  });
+  it.each([["over its limit", [429]], ["down twice", [503, 503]], ["given a bad key", [400]], ["empty", [says("")]]])("uses built-in answers when Gemini is %s", async (_n, replies) => {
+    google(...(replies as (number | object[])[]));
+    expect((await ask(buyer, "hello")).body).toMatchObject({ by: "rules", reply: expect.stringContaining("I can answer these") });
+  });
+  it("does not repeat what Gemini did before it failed", async () => {
+    const id = await funded();
+    google(uses("submit_evidence", { agreement_id: id, milestone: 0, title: "Note", content: "Done" }), 429);
+    const r = (await ask(seller, "Add this evidence")).body;
+    expect(r).toMatchObject({ by: "rules", actions: ["Added evidence"], reply: expect.stringContaining("stopped before it finished") });
+    expect(await c.db.select().from(evidence).where(eq(evidence.agreementId, id))).toHaveLength(1);
+  });
+  it("drafts with Gemini, and falls back if the draft is malformed", async () => {
+    const draft = { title: "Panels", description: "", asset: "XLM", total: "5", milestones: [{ title: "a", condition: "b", amount: "4", days: 1 }], missing: [], explanation: "" };
+    google(says(JSON.stringify(draft)), says('{"title":1}'));
+    const prompt = { prompt: "700 XLM after delivery" };
+    expect((await http(buyer, "/ai/draft", prompt)).body).toEqual({ draft: { ...draft, missing: ["Milestones that add up to 5 (they add up to 4)"] }, by: "gemini" });
+    expect((await http(buyer, "/ai/draft", prompt)).body).toMatchObject({ by: "rules", draft: { total: "700" } });
+  });
+  it("labels built-in evidence checks, and never calls a failed report ready", async () => {
+    const id = await funded();
+    await http(seller, `/agreements/${id}/evidence`, { milestoneIndex: 0, title: "Certificate", content: "Production finished" });
+    const check = async () => (await http(buyer, `/agreements/${id}/analyze`, { milestoneIndex: 0 })).body;
+    expect(await check()).toMatchObject({ model: "Built-in checks", result: { recommendation: "ask_for_more" } });
+    const report = JSON.stringify({ report: { findings: [{ check: "Sums", result: "fail", detail: "Totals differ" }] } });
+    const [own] = await c.db.select().from(evidence).where(eq(evidence.agreementId, id));
+    await c.db.insert(evidence).values({ ...own!, id: `${own!.id}-r`, source: "agent", content: report });
+    expect((await check()).result).toMatchObject({ recommendation: "do_not_approve_yet", inconsistencies: ["Agent report, Sums: Totals differ"] });
+    // A seller cannot pass off their own text as an agent's report.
+    await c.db.update(evidence).set({ source: "seller" }).where(eq(evidence.id, `${own!.id}-r`));
+    expect((await check()).result.inconsistencies).toEqual([]);
   });
 });

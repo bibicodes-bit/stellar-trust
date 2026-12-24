@@ -5,7 +5,7 @@ flowchart LR
   P[Person's browser and wallet] -->|sign in, review, sign| API[apps/api]
   API -->|prepared transaction| P
   API --> DB[(PostgreSQL)]
-  API -->|optional| AI[Claude API]
+  API -->|optional| AI[Gemini or Claude API]
   API --> POL[Deterministic policy<br/>packages/shared]
   POL -->|allowed only| AG[Agent x402 client<br/>apps/agent]
   AG -->|402, pay, retry| SVC[Paid service<br/>apps/paid-service]

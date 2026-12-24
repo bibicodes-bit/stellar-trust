@@ -35,6 +35,9 @@ payment was for.
 - Payment requests from the AI go through the same policy code as any other.
 - Documents are passed to it as untrusted data.
 - It never receives keys.
+- What people type, and the records needed to answer, go to the AI provider. The
+  app says which one. With no key set, nothing is sent.
+- If the AI fails after using a tool, the request is not run again.
 
 ## Evidence
 

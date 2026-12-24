@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, type AppConfig, loadSession } from "../api.ts";
+import { AI_COMPANY, api, type AppConfig, loadSession } from "../api.ts";
 import { StartGuide } from "../guide.tsx";
 import { ThemeChoice } from "../theme.tsx";
 import { Card, Fact, Heading, Notice, Page, Ref } from "../ui.tsx";
@@ -22,7 +22,7 @@ export function SettingsPage() {
         </Card>
         <Card className="lg:col-span-2">
           <Heading>Stellar Trust AI</Heading>
-          {c && (c.ai.configured ? <Notice tone="good">Connected, using {c.ai.model}.</Notice> : <Notice>Not set up. Add ANTHROPIC_API_KEY to the server's .env file and restart. Payments and escrow work without it.</Notice>)}
+          {c && (c.ai.provider === "rules" ? <Notice>Using built-in answers. For AI answers, add GEMINI_API_KEY to the server's .env file and restart.</Notice> : <Notice tone="good">Set up with {AI_COMPANY[c.ai.provider]} ({c.ai.model}). Built-in answers take over if it is not available.</Notice>)}
           <p className="mt-4 text-sm text-muted">The assistant can draft, read and ask. It cannot approve milestones, release escrow, change budgets or see a key.</p>
         </Card>
         {c && (

@@ -35,6 +35,6 @@ export function draftWithRules(prompt: string): AgreementDraft {
       days: 14 * (n + 1),
     })),
     missing,
-    explanation: "Drafted by a simple text parser, because no AI key is set up. Check every field.",
+    explanation: "Drafted by a simple text parser, not AI. Check every field.",
   };
 }

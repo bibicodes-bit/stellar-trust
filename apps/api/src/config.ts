@@ -25,7 +25,8 @@ export interface Config {
   databaseUrl?: string;
   dataDir: string;
   webDist: string;
-  aiModel: string;
+  /** Which AI answers. "rules" means none, only the built-in answers. */
+  ai: { provider: "gemini" | "claude" | "rules"; model: string };
   /** Agents can only buy from services listed here. */
   services: ServiceEntry[];
 }
@@ -42,6 +43,13 @@ function agentSeed(dataDir: string): string {
   return readFileSync(file, "utf8").trim();
 }
 
+export function aiFromEnv(env = process.env): Config["ai"] {
+  if (env.GEMINI_API_KEY) return { provider: "gemini", model: env.GEMINI_MODEL || "gemini-3.5-flash-lite" };
+  if (env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_PROFILE)
+    return { provider: "claude", model: env.ANTHROPIC_MODEL || "claude-opus-5-6" };
+  return { provider: "rules", model: "Built-in answers" };
+}
+
 export function loadConfig(): Config {
   const dataDir = process.env.DATA_DIR || join(root, ".data");
   return {
@@ -55,7 +63,7 @@ export function loadConfig(): Config {
     databaseUrl: process.env.DATABASE_URL || undefined,
     dataDir,
     webDist: join(root, "apps/web/dist"),
-    aiModel: process.env.ANTHROPIC_MODEL || "claude-opus-5-6",
+    ai: aiFromEnv(),
     services: [
       {
         id: "document-verification",

@@ -103,10 +103,21 @@ report and the assistant help a person decide; they never decide.
 
 ## Stellar Trust AI
 
-Optional. Set `ANTHROPIC_API_KEY` in `.env` to turn on drafting, evidence review and chat, using
-Claude Opus 5.6. It has nine tools, and none can approve, release, sign or change a limit. Requests
-that Claude declines can be retried on another Claude model automatically (server-side fallback).
-Without a key, a simple text parser drafts agreements and says so.
+Drafts agreements, reviews evidence and answers questions. It has nine tools, and none can approve,
+release, sign or change a limit.
+
+| Set in `.env` | What answers |
+|---|---|
+| `GEMINI_API_KEY` | Google Gemini. It has a free plan |
+| `ANTHROPIC_API_KEY` | Claude, if no Gemini key is set |
+| Neither | Built-in answers and checks. They are not AI, and the app says so |
+
+If the AI service fails or runs out of quota, the built-in answers take over. They only read. If the
+AI had already done something, such as asking for a payment, nothing is run again.
+
+On Gemini's free plan, Google may use what is sent to improve its products and people may review it,
+so use demo data only. Google requires the paid plan for apps offered to people in the EEA, UK or
+Switzerland. Requests ask Google not to store them (`store: false`).
 
 ## Profile email
 
@@ -181,8 +192,8 @@ This rewrites `deployments/testnet.json`. Deployment keys stay in `.data`, which
 
 | | |
 |---|---|
-| **Works on Testnet** | Escrow, disputes, refunds, agent vaults, x402 purchases, demo accounts |
-| **Written, not yet tried live** | The Claude assistant, the Varial wallet extension, USDC payments, an external PostgreSQL server |
+| **Works on Testnet** | Escrow, disputes, refunds, agent vaults, x402 purchases, demo accounts, Gemini answers |
+| **Written, not yet tried live** | Claude answers, the Varial wallet extension, USDC payments, an external PostgreSQL server |
 | **Planned** | Independent paid services, file uploads beyond text, mainnet after an audit |
 
 - The recorded demo uses Testnet XLM, because Circle's USDC faucet needs a person. The example

@@ -165,7 +165,7 @@ export interface AppConfig {
   vaultWasmHash: string;
   facilitator: string;
   services: { id: string; name: string; description: string; url: string; payTo: string }[];
-  ai: { configured: boolean; model: string };
+  ai: { provider: AiProvider; model: string };
   email: { configured: boolean };
 }
 export interface AuditEvent {
@@ -186,4 +186,6 @@ export interface Overview {
   transactions: Tx[];
   purchases: Purchase[];
 }
-export type DraftResponse = { draft: AgreementDraft; by: "claude" | "rules" };
+export type AiProvider = "gemini" | "claude" | "rules";
+export const AI_COMPANY = { gemini: "Google Gemini", claude: "Anthropic Claude" } as const;
+export type DraftResponse = { draft: AgreementDraft; by: AiProvider };

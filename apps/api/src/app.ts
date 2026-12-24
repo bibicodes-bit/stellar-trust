@@ -6,7 +6,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
 import { agentDetail, createAgent, listAgents, runPurchase, syncAgent, getAgent } from "./agents.ts";
 import { addEvidence, agreementDetail, createAgreement, getAgreement, listAgreements, requestApproval, syncAgreement } from "./agreements.ts";
-import { aiConfigured, analyzeEvidence, chat, draftAgreement } from "./ai.ts";
+import { analyzeEvidence, chat, draftAgreement } from "./ai.ts";
 import { createChallenge, createSession, sessionAddress } from "./auth.ts";
 import type { Ctx } from "./context.ts";
 import { codeSchema, emailSchema, removeEmail, sendCode, verifyCode } from "./email.ts";
@@ -45,7 +45,7 @@ export function createApp(c: Ctx) {
       services: c.config.services,
       assets: ASSETS,
       email: { configured: Boolean(c.mail) },
-      ai: { configured: aiConfigured(), model: c.config.aiModel },
+      ai: c.config.ai,
     }),
   );
 

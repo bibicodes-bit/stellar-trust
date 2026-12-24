@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { type Agent, type AgreementDetail, api, type Agreement, type Analysis, type AppConfig, type DraftResponse, type Evidence, loadSession, type Milestone, type Purchase, type ServiceResponse } from "../api.ts";
+import { AI_COMPANY, type Agent, type AgreementDetail, api, type Agreement, type Analysis, type AppConfig, type DraftResponse, type Evidence, loadSession, type Milestone, type Purchase, type ServiceResponse } from "../api.ts";
 import { MoneyFlow } from "../money-flow.tsx";
 import { Badge, Button, ButtonLink, Card, cx, day, Empty, Fact, Field, Heading, inputClass, Modal, money, Notice, Page, PurchaseRow, Ref, short, Status, TX_LABEL, TxNotice, useRefresh, useTx, when } from "../ui.tsx";
 import { demoAddresses } from "../wallet.ts";
@@ -35,6 +35,7 @@ export function NewAgreementPage() {
     ...(given ? fromDraft(given) : {}),
   });
   const [prompt, setPrompt] = useState(EXAMPLE);
+  const ai = useQuery({ queryKey: ["config"], queryFn: () => api<AppConfig>("/config"), staleTime: Infinity }).data?.ai;
   const draft = useMutation({
     mutationFn: () => api<DraftResponse>("/ai/draft", { prompt }),
     onSuccess: (r) => set((x) => ({ ...x, ...fromDraft(r.draft) })),
@@ -89,7 +90,7 @@ export function NewAgreementPage() {
           <Button type="submit" busy={save.isPending}>Save and review</Button>
         </form>
         <Card className="space-y-4 lg:sticky lg:top-6">
-          <Field label="Describe it instead" hint="This fills in the form for you to check.">{(id) => <textarea id={id} rows={6} className={inputClass} value={prompt} onChange={(e) => setPrompt(e.target.value)} />}</Field>
+          <Field label="Describe it instead" hint={`This fills in the form for you to check.${ai && ai.provider !== "rules" ? ` Your text goes to ${AI_COMPANY[ai.provider]}.` : ""}`}>{(id) => <textarea id={id} rows={6} className={inputClass} value={prompt} onChange={(e) => setPrompt(e.target.value)} />}</Field>
           <Button variant="secondary" className="w-full" busy={draft.isPending} onClick={() => draft.mutate()}>Draft agreement</Button>
           {draft.error && <Notice tone="bad">{draft.error.message}</Notice>}
           {notes && (
@@ -255,10 +256,10 @@ function AnalysisView({ x, stale }: { x: Analysis; stale: boolean }) {
   const list = (t: string, items: string[]) => items.length > 0 && <div><p className="font-medium">{t}</p><ul className="mt-1 list-disc space-y-1 pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
   return (
     <div className="mt-4 space-y-3 rounded-xl bg-canvas p-4 text-sm">
-      <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">Stellar Trust AI</span><Badge tone={ADVICE[r.recommendation][1]}>{ADVICE[r.recommendation][0]}</Badge>{stale && <Badge>Evidence changed since</Badge>}</p>
+      <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{x.model === "Built-in checks" ? "Built-in checks" : "Stellar Trust AI"}</span><Badge tone={ADVICE[r.recommendation][1]}>{ADVICE[r.recommendation][0]}</Badge>{stale && <Badge>Evidence changed since</Badge>}</p>
       <p>{r.summary}</p>
       {list("Inconsistencies", r.inconsistencies)}{list("Missing", r.missing)}{list("Supports the condition", r.supports)}
-      <p className="text-xs text-muted">{x.model}, {when(x.createdAt)}. This is a reading aid, not proof. You decide.</p>
+      <p className="text-xs text-muted">{x.model !== "Built-in checks" && `${x.model}, `}{when(x.createdAt)}. This is a reading aid, not proof. You decide.</p>
     </div>
   );
 }
@@ -267,8 +268,9 @@ function Analyze({ id, index }: { id: string; index: number }) {
   const cfg = useQuery({ queryKey: ["config"], queryFn: () => api<AppConfig>("/config"), staleTime: Infinity });
   const refresh = useRefresh();
   const m = useMutation({ mutationFn: () => api(`/agreements/${id}/analyze`, { milestoneIndex: index }), onSuccess: refresh });
-  if (!cfg.data?.ai.configured) return null;
-  return <><Button variant="secondary" busy={m.isPending} onClick={() => m.mutate()}>Analyze evidence</Button>{m.error && <div className="w-full"><Notice tone="bad">{m.error.message}</Notice></div>}</>;
+  const ai = cfg.data?.ai;
+  if (!ai) return null;
+  return <><Button variant="secondary" busy={m.isPending} title={ai.provider === "rules" ? undefined : `Sends this milestone and its evidence to ${AI_COMPANY[ai.provider]}`} onClick={() => m.mutate()}>{ai.provider === "rules" ? "Check evidence" : `Analyze with ${AI_COMPANY[ai.provider]}`}</Button>{m.error && <div className="w-full"><Notice tone="bad">{m.error.message}</Notice></div>}</>;
 }
 
 const sample = (a: AgreementDetail, m: Milestone) => `PRODUCTION COMPLETION CERTIFICATE
