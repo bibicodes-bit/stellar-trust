@@ -1,28 +1,37 @@
 # Stellar Trust
 
-**The trust layer for AI-powered commerce.** Agree. Authorize. Verify. Settle.
+**Let AI agents spend. Keep control of the money.**
 
-Let AI agents do business. Let Stellar Trust control the rules. Let Stellar settle the money.
+Stellar Trust is escrow for buying from suppliers you don't know yet. The supplier is paid only when
+you approve the evidence, and the AI agent that helps you check it has a budget it can't exceed.
+Smart contracts on Stellar enforce both rules.
+
+![An agreement in the app: the buyer paid in 2,000 XLM, the escrow contract holds 1,300 and the seller has received 700](docs/images/where-the-money-is.png)
 
 > Runs on Stellar **Testnet** only. The contracts are not audited. This is an independent
 > project, not affiliated with or endorsed by the Stellar Development Foundation.
 
-## Run it
+## See it on Stellar
 
-You need Node.js 22 or later. Nothing else: no keys, no database, no wallet.
+| What happened | Proof |
+|---|---|
+| The escrow contract is live | [Contract](https://stellar.expert/explorer/testnet/contract/CBL4ZIS7BQYZCYVXNM5YMFQDL3LE7YUQAZ7TL4NSKAAGFN6QTM5MVYU2) |
+| An agent paid 1 XLM for a document check, through x402 | [Transaction](https://stellar.expert/explorer/testnet/tx/18f7b3dad610ff561589c9b0a28a23874584d3ceaeffc5fd722a8d29fb79c169) |
+| The buyer approved, and the escrow paid the supplier 700 XLM | [Transaction](https://stellar.expert/explorer/testnet/tx/f364522db1032b6449473272b295caa4ef39842f89916200f976c20658900552) |
+| We skipped our own checks and tried to overspend. In the network's simulation, the agent's contract refused | [Recorded run](deployments/e2e-testnet.json), vault error #8 |
+
+Every step of that run, including a dispute and a refund, is listed under [Deployment](#deployment).
+
+## How to run
+
+You need Node.js 22.12 or later. Nothing else: no keys, no database, no wallet.
 
 ```bash
 npm install && npm start
 ```
 
-Open <http://localhost:4020> and choose **Use demo accounts**. The contracts are already on
-Testnet, so every payment you make is a real Testnet transaction.
-
-## What it is
-
-A buyer and a supplier agree on milestones. The buyer funds an escrow contract. An AI agent
-with a small budget of its own buys the checks the buyer needs, paying for them through x402.
-The buyer reviews the evidence and signs, and the escrow pays the supplier.
+Open <http://localhost:4020>, choose **Use demo accounts**, then **Start guided demo**. The contracts
+are already on Testnet, so every payment you make is a real Testnet transaction.
 
 ## The problem
 
@@ -30,8 +39,32 @@ A business in Lagos ordering $2,000 of solar equipment abroad has to pay before 
 or persuade the supplier to ship before being paid. AI agents could do much of the checking, but
 giving an agent a wallet means trusting its prompt with your money.
 
-Stellar Trust splits the two. Trade money sits in escrow that no agent can touch. The agent gets
-its own small vault, and **a contract, not a prompt, enforces its limits.**
+## What Stellar Trust does
+
+It keeps two kinds of money apart:
+
+- **Trade money** sits in an escrow contract that no agent can touch. The buyer signs for the exact
+  evidence they reviewed. If the supplier swaps the document, the payment fails.
+- **The agent's money** sits in its own small vault. **A contract, not a prompt, enforces its limits**
+  on each payment, in total, and on who it may pay.
+
+![A milestone ready for review: the seller's certificate, the agent's report saying all 7 checks passed, and the buyer's Approve and pay button](docs/images/evidence-review.png)
+
+It is for small importers and their suppliers, and for anyone who wants an agent to buy things
+without handing over a wallet.
+
+## How it's different
+
+Escrow and agent budgets both exist on Stellar already. Stellar Trust joins them in one purchase.
+
+| | What it does well | What Stellar Trust adds |
+|---|---|---|
+| [Trustless Work](https://docs.trustlesswork.com/) | Milestone escrow with approvals and disputes | Approval tied to the hash of the exact evidence reviewed, and an agent with its own budget to check it |
+| [Cards402](https://github.com/CTX-com/Cards402) | Visa cards for agents, with spending limits in its server | Limits checked by a contract as well as the server, and escrow for the supplier's money |
+| [CleverCon](https://dorahacks.io/build/42656) | Agents hire other agents, with on-chain budgets | Escrow between a buyer and a supplier, which no agent can release |
+
+This compares what each project's public pages described in December 2026. All three do things that
+Stellar Trust doesn't, and Cards402 runs on mainnet.
 
 ## How it works
 
@@ -85,6 +118,8 @@ Limits are checked twice:
 the agent's real key, and reads the refusal from the network's simulation: vault error #8,
 `OverPaymentLimit`. A refused payment never reaches the ledger, so it has no transaction hash.
 
+![An agent's page: 19 of 20 XLM left, a 5 XLM limit per payment, and the freeze button](docs/images/agent-budget.png)
+
 ## x402
 
 The agent requests the service, gets `402 Payment Required`, passes policy, signs one transfer from
@@ -137,6 +172,9 @@ npm run test:contracts   # escrow and vault (needs Rust)
 npm run typecheck
 npm run e2e              # full journey on Testnet; needs `npm start` running
 ```
+
+The first `npm run test:contracts` compiles the Soroban SDK and can take 10 minutes or more. Later runs
+take seconds. You don't need it to run the app.
 
 `npm test` replaces the network with a stand-in. `npm run e2e` uses the real one.
 
