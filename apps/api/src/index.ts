@@ -19,7 +19,14 @@ const ctx = createContext(db, new Chain(config.rpcUrl), config, smtpMailer());
 const root = new Hono();
 root.route("/", createApp(ctx));
 if (existsSync(config.webDist)) {
+  // Files in /assets have a new name in every build, so they can be kept. Pages must be checked each time.
+  root.use(async (x, next) => {
+    await next();
+    if (x.req.path.startsWith("/api/")) return;
+    x.header("Cache-Control", x.res.ok && x.req.path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+  });
   root.use(serveStatic({ root: config.webDist }));
+  root.get("/assets/*", (x) => x.notFound());
   root.get("*", async (x) => x.html(await readFile(join(config.webDist, "index.html"), "utf8")));
 }
 

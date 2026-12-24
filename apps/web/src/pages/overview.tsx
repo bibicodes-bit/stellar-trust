@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
-import { DotField } from "../dots.tsx";
+import { Wave } from "../wave.tsx";
 import { Footer } from "../footer.tsx";
 import { StartGuide } from "../guide.tsx";
 import { api, loadSession, type Agent, type Agreement, type Overview } from "../api.ts";
@@ -41,7 +41,7 @@ function Content() {
             <p className="mt-1.5 max-w-xl text-[15px] text-white/75">Set milestones with a supplier, fund the escrow, then authorize an agent to check their documents.</p>
             <div className="mt-4 flex flex-wrap gap-2"><ButtonLink variant="light" to="/agreements/new">Create an agreement</ButtonLink>{kind === "demo" && <StartGuide variant="outline-light" />}</div>
           </div>
-          <DotField onNavy className="mt-2 block h-20 w-full short:h-12" />
+          <Wave onNavy className="mt-2 block h-20 w-full short:h-12" />
         </section>
         <div className="mt-5">
           <Card>
@@ -69,7 +69,7 @@ function Content() {
             <div className="flex justify-between gap-4"><dt className="text-white/70">Agent budgets</dt><dd className="tabular-nums">{byAsset(agents, (a) => BigInt(a.budget))}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-white/70">Spent by agents</dt><dd className="tabular-nums">{byAsset(agents, (a) => BigInt(a.spent))}</dd></div>
           </dl>
-          <DotField onNavy className="-mx-5 -mb-5 mt-auto block h-16 w-[calc(100%+2.5rem)] pt-3" />
+          <Wave onNavy className="-mx-5 -mb-5 mt-auto block h-16 w-[calc(100%+2.5rem)] pt-3" />
         </Card>
         <Card className="lg:col-span-2">
           <Heading>Needs your attention</Heading>

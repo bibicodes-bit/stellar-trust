@@ -1,9 +1,10 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Wordmark } from "../app.tsx";
-import { DotField, DotPicture } from "../dots.tsx";
+import { StepScreen } from "../example.tsx";
 import { ThemeToggle } from "../theme.tsx";
 import { Button, cx, Notice, Stop } from "../ui.tsx";
+import { Wave } from "../wave.tsx";
 import { type Account, connectExtension, setUpDemo } from "../wallet.ts";
 import { STEPS } from "./overview.tsx";
 
@@ -27,7 +28,7 @@ export function ConnectPage({ onConnect }: { onConnect: (a: Account) => Promise<
   const pill = "min-h-13 px-7 text-base font-semibold max-sm:w-full";
   return (
     <main className="bg-surface">
-      <section className="relative flex min-h-dvh flex-col overflow-hidden">
+      <section>
         <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-[calc(1.25rem+env(safe-area-inset-top))]">
           <Wordmark />
           <div className="flex items-center gap-2">
@@ -47,15 +48,18 @@ export function ConnectPage({ onConnect }: { onConnect: (a: Account) => Promise<
           {error && <div className="mx-auto mt-4 max-w-md text-left"><Notice tone="bad">{error}</Notice></div>}
           <p className="mx-auto mt-4 max-w-xl text-sm text-muted">Runs on Stellar Testnet, so no real money. Demo accounts let you play buyer, supplier and arbiter. Wallets: Varial, formerly Freighter.</p>
         </div>
-        <DotField className="mt-2 min-h-32 w-full flex-1 basis-0" />
+        <Wave className="-mb-1 mt-8 block h-28 w-full sm:h-36 lg:h-44 short:mt-5" />
       </section>
 
-      <section id="how" className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <h2 className={TITLE}>How a payment works<Stop /></h2>
-        <Steps />
+      {/* Carries on the wave's navy, so the wave is this section's top edge. */}
+      <section id="how" className="relative bg-navy text-white">
+        <div className="mx-auto max-w-6xl px-6 pb-16 pt-6 sm:pb-24 sm:pt-10">
+          <h2 className={TITLE}>How a payment works<span aria-hidden className="text-[#e0a63a]">.</span></h2>
+          <Steps />
+        </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 pb-16 sm:pb-24">
+      <section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <h2 className={TITLE}>Two ways to pay<Stop /> <span className="block text-muted">Both under your control<Stop /></span></h2>
         <div className="mt-8 rounded-2xl bg-navy px-5 pb-8 pt-2 sm:mt-10 sm:px-10 sm:py-10">
           <div className="mx-auto max-w-sm sm:hidden"><PhoneDiagram /></div>
@@ -75,23 +79,25 @@ export function ConnectPage({ onConnect }: { onConnect: (a: Account) => Promise<
 
 const TITLE = "text-[clamp(1.875rem,4.6vw,3.5rem)] font-semibold leading-[1.05] tracking-[-0.04em]";
 
-/** Numbered steps beside a dot-matrix picture of the open one. */
+/** Numbered steps beside the screen for the open one. */
 function Steps() {
   const [open, setOpen] = useState(0);
   return (
     <div className="mt-8 grid gap-6 sm:mt-10 lg:grid-cols-2 lg:gap-12">
-      <div className="rounded-2xl bg-navy p-6 lg:order-2 lg:p-8"><DotPicture index={open} className="block h-44 w-full sm:h-64 lg:h-full lg:min-h-80" /></div>
-      <ol className="border-t border-line">
+      <div className="grid min-h-84 place-items-center rounded-2xl bg-navy p-4 text-ink ring-1 ring-inset ring-white/15 sm:p-8 lg:order-2 lg:min-h-96">
+        <StepScreen index={open} />
+      </div>
+      <ol className="border-t border-white/15">
         {STEPS.map(([title, text], i) => (
-          <li key={title} className="border-b border-line">
+          <li key={title} className="border-b border-white/15">
             <h3>
-              <button type="button" aria-expanded={open === i} aria-controls={`step-${i}`} onClick={() => setOpen(i)} className={cx("flex min-h-16 w-full items-center gap-5 text-left text-xl font-medium tracking-tight sm:text-2xl", open === i ? "text-ink" : "text-muted hover:text-ink")}>
-                <span className={cx("w-6 shrink-0 text-xs tabular-nums", open === i && "text-brass")}>0{i + 1}</span>
+              <button type="button" aria-expanded={open === i} aria-controls={`step-${i}`} onClick={() => setOpen(i)} className={cx("flex min-h-16 w-full items-center gap-5 text-left text-xl font-medium tracking-tight sm:text-2xl", open === i ? "text-white" : "text-white/70 hover:text-white")}>
+                <span className={cx("w-6 shrink-0 text-xs tabular-nums", open === i && "text-[#e0a63a]")}>0{i + 1}</span>
                 <span className="flex-1">{title}</span>
-                <ArrowRight className={cx("size-5 shrink-0 transition-transform", open === i && "rotate-90 text-brass")} aria-hidden />
+                <ArrowRight className={cx("size-5 shrink-0 transition-transform", open === i && "rotate-90 text-[#e0a63a]")} aria-hidden />
               </button>
             </h3>
-            <p id={`step-${i}`} hidden={open !== i} className="pb-5 pl-11 pr-4 text-[15px] leading-relaxed text-muted">{text}</p>
+            <p id={`step-${i}`} hidden={open !== i} className="pb-5 pl-11 pr-4 text-[15px] leading-relaxed text-white/75">{text}</p>
           </li>
         ))}
       </ol>

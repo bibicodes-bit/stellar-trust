@@ -28,7 +28,7 @@ device.addEventListener("change", apply);
 // Another tab changed it.
 addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) apply(); });
 
-export const onTheme = (f: () => void) => {
+const onTheme = (f: () => void) => {
   listeners.add(f);
   return () => { listeners.delete(f); };
 };

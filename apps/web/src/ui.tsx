@@ -4,7 +4,7 @@ import { Check, Copy, ExternalLink, LoaderCircle, TriangleAlert, UserRound, X } 
 import { Link } from "react-router";
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api, loadSession, type Purchase, type Tx } from "./api.ts";
-import { DotPicture } from "./dots.tsx";
+import { Picture } from "./picture.tsx";
 import { signTransaction } from "./wallet.ts";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -75,7 +75,7 @@ export const Page = ({ title, lead, action, plain, children }: { title: string; 
 
 export const Empty = ({ title, children, action, picture }: { title: string; picture?: number; children?: ReactNode; action?: ReactNode }) => (
   <div className="rounded-2xl border border-line bg-surface px-6 py-8 text-center">
-    {picture !== undefined && <div className="mx-auto mb-5 w-full max-w-64 rounded-2xl bg-navy p-4"><DotPicture index={picture} className="block h-32 w-full" /></div>}
+    {picture !== undefined && <div className="mx-auto mb-5 w-full max-w-64 rounded-2xl bg-navy p-4"><Picture index={picture} className="block h-32 w-full" /></div>}
     <p className="text-lg font-semibold tracking-tight">{title}</p>
     {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{children}</p>}
     {action && <div className="mt-4">{action}</div>}

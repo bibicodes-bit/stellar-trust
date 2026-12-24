@@ -27,10 +27,9 @@
   --color-agent-soft: #eeebfa;
 }
 
-:root { --dots: #10213d; color-scheme: light; }
+:root { color-scheme: light; }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --dots: #46618f;
   --color-canvas: #17233b;
   --color-surface: #0c1526;
   --color-line: #2a3851;
@@ -50,6 +49,9 @@
   --color-agent: #b9aaf5;
   --color-agent-soft: #272048;
 }
+
+/* Outside any layer on purpose: some wallet extensions add their own body font to every page. */
+:root body, #root { font-family: var(--font-sans); }
 
 @layer base {
   body { @apply bg-surface text-ink font-sans antialiased; }
