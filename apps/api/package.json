@@ -11,6 +11,7 @@
     "@stellar-trust/agent": "*",
     "@stellar-trust/shared": "*",
     "@stellar/stellar-sdk": "^17.5.0",
+    "@vercel/functions": "^4.0.8",
     "drizzle-orm": "^0.45.4",
     "hono": "^4",
     "nodemailer": "^11.1.0",

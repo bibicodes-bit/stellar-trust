@@ -13,7 +13,7 @@ Escrow for buying from suppliers you don't know yet. The supplier is paid only w
 ## Links
 
 - GitHub: https://github.com/bibicodes-bit/stellar-trust
-- Website: none yet
+- Website: https://stellar-trust-beta.vercel.app
 - Video: none yet
 
 ## Full description
@@ -62,7 +62,11 @@ All on Stellar Testnet:
 - Escrow paid the supplier 700 XLM: https://stellar.expert/explorer/testnet/tx/f364522db1032b6449473272b295caa4ef39842f89916200f976c20658900552
 - Dispute split by the arbiter: https://stellar.expert/explorer/testnet/tx/b458a61cf6e1ca16d8cdfd4a6028310a59280c1e5fb808cc58d2bf7934d0a7eb
 
-### Run it
+### Try it
+
+Open https://stellar-trust-beta.vercel.app and choose **Use demo accounts**. You need no wallet.
+
+### Run it yourself
 
 You need Node.js 22.12 or later. No keys, database or wallet.
 

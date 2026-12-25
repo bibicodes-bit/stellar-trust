@@ -52,7 +52,8 @@ export async function openDb(o: { url?: string; dataDir?: string }): Promise<Db>
       import("drizzle-orm/postgres-js"),
       import("postgres"),
     ]);
-    db = drizzle(postgres(o.url), { schema }) as unknown as Db;
+    // Connection poolers such as Neon's may not keep prepared statements.
+    db = drizzle(postgres(o.url, { prepare: false, onnotice: () => {} }), { schema }) as unknown as Db;
   } else {
     const [{ drizzle }, { PGlite }] = await Promise.all([
       import("drizzle-orm/pglite"),

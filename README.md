@@ -8,6 +8,8 @@ Stellar Trust is escrow for buying from suppliers you don't know yet. The suppli
 you approve the evidence, and the AI agent that helps you check it has a budget it can't exceed.
 Smart contracts on Stellar enforce both rules.
 
+**Try it now: [stellar-trust-beta.vercel.app](https://stellar-trust-beta.vercel.app)**. Choose **Use demo accounts**. You need no wallet.
+
 ![An agreement in the app: the buyer paid in 2,000 XLM, the escrow contract holds 1,300 and the seller has received 700](docs/images/where-the-money-is.png)
 
 > Runs on Stellar **Testnet** only. The contracts are not audited. This is an independent
@@ -229,12 +231,26 @@ npm run deploy:testnet
 
 This rewrites `deployments/testnet.json`. Deployment keys stay in `.data`, which git ignores.
 
+### The live site
+
+[stellar-trust-beta.vercel.app](https://stellar-trust-beta.vercel.app) runs on Vercel, with a Neon PostgreSQL database. The API and the
+demo paid service share one function, `apps/api/src/vercel.ts`. To put up your own:
+
+```bash
+npm run build:vercel
+vercel deploy --prebuilt --prod
+```
+
+It needs `DATABASE_URL`, `AGENT_MASTER_SEED` (32 random bytes as hex) and `SERVICE_REPORT_SECRET`
+(a Stellar secret key used only to sign reports). The live site has no AI key, so its assistant gives
+the built-in answers.
+
 ## Status and known limitations
 
 | | |
 |---|---|
-| **Works on Testnet** | Escrow, disputes, refunds, agent vaults, x402 purchases, demo accounts, Gemini answers |
-| **Written, not yet tried live** | Claude answers, the Varial wallet extension, USDC payments, an external PostgreSQL server |
+| **Works on Testnet** | Escrow, disputes, refunds, agent vaults, x402 purchases, demo accounts, Gemini answers, PostgreSQL |
+| **Written, not yet tried live** | Claude answers, the Varial wallet extension, USDC payments |
 | **Planned** | Independent paid services, file uploads beyond text, mainnet after an audit |
 
 - The recorded demo uses Testnet XLM, because Circle's USDC faucet needs a person. The example
@@ -242,7 +258,8 @@ This rewrites `deployments/testnet.json`. Deployment keys stay in `.data`, which
 - Demo accounts keep Testnet keys in browser storage. Never use them for real money.
 - If a payment's outcome cannot be confirmed, that document stays locked so it is never paid for
   twice. Unlocking is manual.
-- The API is designed to run as one process.
+- Payments wait their turn within one server process. On the live site two processes could check the same
+  agent at once. The database still refuses a duplicate, and the vault contract still enforces the limits.
 - Interface components are written in this repository with Tailwind, in the style of shadcn/ui.
 
 ## License
