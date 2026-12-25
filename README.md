@@ -10,6 +10,8 @@ Smart contracts on Stellar enforce both rules.
 
 **Try it now: [stellar-trust-beta.vercel.app](https://stellar-trust-beta.vercel.app)**. Choose **Use demo accounts**. You need no wallet.
 
+**Watch the demo: [2-minute video](https://youtu.be/WRcdl7GcpUg)**, with voices by elevenlabs.io.
+
 ![An agreement in the app: the buyer paid in 2,000 XLM, the escrow contract holds 1,300 and the seller has received 700](docs/images/where-the-money-is.png)
 
 > Runs on Stellar **Testnet** only. The contracts are not audited. This is an independent

@@ -14,7 +14,7 @@ Escrow for buying from suppliers you don't know yet. The supplier is paid only w
 
 - GitHub: https://github.com/bibicodes-bit/stellar-trust
 - Website: https://stellar-trust-beta.vercel.app
-- Video: none yet
+- Video: https://youtu.be/WRcdl7GcpUg
 
 ## Full description
 
